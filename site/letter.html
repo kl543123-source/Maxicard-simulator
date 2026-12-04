@@ -1,0 +1,892 @@
+<!doctype html>
+<html lang="zh-Hant"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>索戳信產生器</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@400;600&display=swap">
+<style>
+/* Form on the left, live A4 preview on the right. Print CSS prints only the A4 sheets. */
+:root{
+  --bg:#eef1ef; --panel:#ffffff; --panel-2:#f5f7f6; --fg:#1d2422; --muted:#5d6865; --line:#d6ddda;
+  --accent:#2c56a8; --accent-ink:#ffffff; --accent-soft:#e3ebf8; --warn:#9a5b0b; --warn-soft:#fbf0dc; --bad:#c0392b;
+  --mat:#1f4a40;
+  --f-body:"Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;
+  --r:10px;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#141917; --panel:#1c2320; --panel-2:#222b28; --fg:#e4ebe8; --muted:#9aa7a3; --line:#33403c;
+  --accent:#86a9ec; --accent-ink:#0e1a33; --accent-soft:#22304a; --warn:#f0c27a; --warn-soft:#3a2e1a; --bad:#f08a7e; --mat:#163a32; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#141917; --panel:#1c2320; --panel-2:#222b28; --fg:#e4ebe8; --muted:#9aa7a3; --line:#33403c;
+  --accent:#86a9ec; --accent-ink:#0e1a33; --accent-soft:#22304a; --warn:#f0c27a; --warn-soft:#3a2e1a; --bad:#f08a7e; --mat:#163a32; color-scheme:dark}
+*{box-sizing:border-box}
+html,body{height:auto}
+body{margin:0;background:var(--bg);color:var(--fg);font-family:var(--f-body);font-size:14px;line-height:1.5;padding:16px}
+button,input,select,textarea{font:inherit;color:inherit}
+header.top{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 14px;max-width:1400px;margin:0 auto 12px}
+h1{font-size:20px;margin:0}
+header p{margin:0;color:var(--muted)}
+.wrap{max-width:1400px;margin:0 auto;display:grid;grid-template-columns:minmax(0,470px) minmax(0,1fr);gap:16px;align-items:start}
+@media(max-width:900px){.wrap{grid-template-columns:minmax(0,1fr)}}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:14px;margin-bottom:12px}
+.panel h2{font-size:15px;margin:0 0 6px;display:flex;align-items:center;gap:8px}
+.panel h2 .spacer{flex:1}
+.hint{font-size:12px;color:var(--muted);margin:2px 0 6px}
+label.f{display:block;font-size:12px;color:var(--muted);margin:8px 0 2px}
+input[type=text],input[type=tel],input[type=number],textarea,select{width:100%;padding:6px 8px;border:1px solid var(--line);border-radius:6px;background:var(--panel-2)}
+textarea{resize:vertical;min-height:64px;line-height:1.5}
+.grid2{display:grid;grid-template-columns:110px minmax(0,1fr);gap:0 8px}
+.grid2 label.f{grid-column:auto}
+.btn{border:1px solid var(--line);background:var(--panel);border-radius:8px;padding:6px 12px;cursor:pointer;display:inline-flex;align-items:center;gap:6px;white-space:nowrap;text-decoration:none;font-size:13px}
+.btn:hover{border-color:var(--accent)}
+.btn.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);font-weight:500}
+.btn.danger:hover{border-color:var(--bad);color:var(--bad)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn:focus-visible,.seg button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--panel)}
+.seg button{border:0;background:none;padding:6px 12px;cursor:pointer;font-size:13px}
+.seg button[aria-pressed="true"]{background:var(--accent-soft);color:var(--accent);font-weight:500}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.bad{border-color:var(--bad)!important;box-shadow:0 0 0 1px var(--bad)}
+.col{border-left:4px solid var(--accent)}
+.simrow{display:grid;grid-template-columns:72px minmax(0,1fr) 92px auto;gap:8px;align-items:center;margin:6px 0}
+.simrow img{width:72px;height:48px;object-fit:contain;background:var(--panel-2);border-radius:4px}
+.simrow .nm{font-size:12px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.markpick{display:grid;grid-template-columns:64px minmax(0,1fr);gap:8px;align-items:center}
+.markpick .th{width:64px;height:64px;border-radius:6px;background:#fff;border:1px solid var(--line);display:grid;place-items:center;overflow:hidden}
+.markpick .th img{max-width:60px;max-height:60px}
+.gallery{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:8px}
+.gallery figure{margin:0;background:var(--panel-2);border-radius:6px;padding:6px;font-size:12px}
+.gallery img{width:100%;aspect-ratio:3/2;object-fit:contain;display:block}
+.gallery figcaption{display:flex;gap:4px;align-items:center;margin-top:4px}
+.gallery figcaption span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.gallery .x{border:0;background:none;cursor:pointer;color:var(--muted);padding:0 4px;font-size:14px}
+.warnbox{background:var(--warn-soft);color:var(--warn);border-radius:8px;padding:8px 10px;font-size:13px;margin-top:8px}
+.warnbox ul{margin:4px 0 0;padding-left:18px}
+details.more summary{cursor:pointer;font-weight:500}
+details.texts summary{cursor:pointer;font-size:13px;color:var(--accent);margin-top:8px}
+.empty{color:var(--muted);font-size:13px}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--fg);color:var(--bg);padding:8px 14px;border-radius:8px;font-size:13px;z-index:30}
+
+/* ---------- A4 preview / print ---------- */
+.previewCol{position:sticky;top:12px;max-height:calc(100vh - 24px);overflow:auto;background:var(--mat);border-radius:var(--r);padding:12px}
+@media(max-width:900px){.previewCol{position:static;max-height:none}}
+.ptitle{color:#cfe3dc;font-size:13px;margin:4px 2px 8px}
+.sheet{width:210mm;height:297mm;background:#fff;color:#111;position:relative;box-shadow:0 4px 14px rgba(0,0,0,.35);transform:scale(var(--z,.5));transform-origin:0 0;
+  font-family:"Noto Serif TC","PMingLiU","MingLiU",serif;overflow:hidden}
+.sw{width:calc(210mm * var(--z,.5));height:calc(297mm * var(--z,.5));margin:0 auto 12px;overflow:hidden}
+.previewCol.bw .sheet:not(.notes){filter:grayscale(1)}
+#btnBW[aria-pressed="true"]{background:var(--fg);color:var(--bg);border-color:var(--fg)}
+.notes{padding:0;display:grid;align-content:center;justify-content:center}
+.ncell{position:relative;overflow:hidden;border:.2mm dashed #888;margin:-.1mm}
+.ncell.empty{border-color:transparent}
+.ncell img{position:absolute;left:50%;top:50%;display:block}
+.nrow{display:grid;grid-template-columns:72px minmax(0,1fr) 96px auto;gap:8px;align-items:center;margin:6px 0}
+.nrow img{width:72px;height:48px;object-fit:contain;background:var(--panel-2);border-radius:4px}
+.measure{position:absolute;left:-10000px;top:0;visibility:hidden}
+.measure .sheet{transform:none}
+.letter{display:flex;gap:7mm;padding:8mm}
+.letter.pair::after{content:"";position:absolute;left:50%;top:3mm;bottom:3mm;border-left:.3mm dashed #999}
+.half{flex:1 1 0;min-width:0;border:.3mm solid #333;display:flex;flex-direction:column;padding:5mm 6mm 5mm;overflow:hidden}
+.half.blank{border:0}
+.letter.pair .half{font-size:10.5pt;line-height:1.6}
+.letter.single .half{font-size:14pt;line-height:1.6}
+.half p{margin:0 0 1.5mm;white-space:pre-line}
+.half .tag{align-self:flex-end;font-family:var(--f-body);font-size:8.5pt;border:.3mm solid #333;border-radius:1.5mm;padding:.4mm 2mm;margin-bottom:2mm;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.letter.single .half .tag{font-size:11pt}
+.half .sname{text-decoration:underline;text-underline-offset:1mm;font-weight:600;font-family:var(--f-body)}
+.half .after{text-decoration:underline;text-underline-offset:1mm}
+.half .to{text-align:right;font-weight:600;margin-bottom:2.5mm}
+.half .ctr{text-align:center}
+.half .jl{margin:0 0 .6mm;font-family:var(--f-body)}
+.lab .red{color:#c0182b;font-weight:600}
+.lab.jp{align-items:flex-start;text-align:left;padding:4mm 7mm;font-size:13pt}
+.posrow{display:flex;gap:6px;align-items:center;margin:6px 0}
+.half .mk{display:block;margin:1mm auto 2mm;object-fit:contain}
+.half .mkph{border:.3mm dashed #aaa;border-radius:50%;margin:1mm auto 2mm;display:grid;place-items:center;color:#999;font-size:9pt}
+.sims{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;align-items:center;gap:3mm;margin:1mm 0 2mm;overflow:hidden}
+.sims figure{margin:0;flex:0 0 auto;display:flex;flex-direction:column;align-items:center}
+.srow{display:flex;gap:3mm;justify-content:center;align-items:flex-start;flex:0 0 auto}
+.fbox{position:relative}
+.fbox img{position:absolute;left:0;display:block}
+.fbox svg{position:absolute;left:0;top:0}
+.fbox .lbl{position:absolute;top:0;transform:translateX(-50%);font-family:var(--f-body);font-size:4.2mm;line-height:5.6mm;font-weight:700;color:#000;white-space:nowrap}
+.sims figcaption{font-family:var(--f-body);font-size:11pt;font-weight:700;height:6mm;line-height:6mm}
+.half .cont{font-family:var(--f-body);font-weight:600}
+.half .contact{margin-top:1mm}
+.half .sender{font-family:var(--f-body);white-space:pre-line;line-height:1.5}
+.half .sum{font-family:var(--f-body);font-size:7.5pt;color:#444;border-top:.2mm solid #bbb;margin-top:2mm;padding-top:1mm}
+.labels{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:repeat(4,1fr);padding:10mm;gap:0}
+.lab{border:.3mm dashed #777;margin:-.15mm;display:flex;flex-direction:column;justify-content:space-evenly;align-items:center;text-align:center;font-size:14pt;padding:3mm 4mm;line-height:1.35;min-width:0}
+.lab .l4{font-size:12.5pt}
+@page{size:A4;margin:0}
+@media print{
+  body{padding:0;background:#fff}
+  .noprint,header.top,.ptitle{display:none!important}
+  .wrap{display:block;max-width:none}
+  .previewCol{position:static;max-height:none;overflow:visible;padding:0;background:none;border-radius:0}
+  .sw{width:auto;height:auto;margin:0;overflow:visible}
+  .sheet{filter:none!important;transform:none;box-shadow:none;margin:0;break-after:page;page-break-after:always}
+  body[data-print="letter"] .labelsWrap, body[data-print="letter"] .notesWrap,
+  body[data-print="label"] .lettersWrap, body[data-print="label"] .notesWrap,
+  body[data-print="note"] .lettersWrap, body[data-print="note"] .labelsWrap{display:none}
+}
+</style>
+</head>
+<body data-print="letter">
+<header class="top">
+  <h1>索戳信產生器</h1>
+  <p>一顆戳一欄。填好後按「列印」，用 A4 印出。</p>
+</header>
+<div class="wrap">
+  <div class="noprint">
+    <section class="panel">
+      <h2>寄件人（回郵地址）</h2>
+      <p class="hint">只要填一次，會存在這台裝置的瀏覽器，下次自動帶入。</p>
+      <div class="grid2">
+        <div><label class="f" for="sZip">郵遞區號</label><input type="text" id="sZip" inputmode="numeric" autocomplete="postal-code"></div>
+        <div><label class="f" for="sName">姓名</label><input type="text" id="sName" autocomplete="name"></div>
+      </div>
+      <label class="f" for="sAddr">地址（可換行，例如「台北松山郵局 第 27 號信箱」）</label><textarea id="sAddr" rows="2" style="min-height:44px"></textarea>
+      <div class="grid2" style="grid-template-columns:minmax(0,1fr) minmax(0,1fr)">
+        <div><label class="f" for="sPhone">聯絡電話</label><input type="tel" id="sPhone" autocomplete="tel"></div>
+        <div><label class="f" for="sRoman">英文姓名（日本信用）</label><input type="text" id="sRoman" placeholder="YU CHENG CHEN" autocomplete="off"></div>
+      </div>
+      <details class="texts" id="sxBox"><summary>匯出／匯入寄件人資料（換手機或資料不見時用）</summary>
+        <p class="hint" style="margin-top:6px">按「複製資料碼」會把寄件人和用過的郵局變成一段文字，貼到備忘錄存起來。下次資料不見時，把那段文字貼進下面的框，按「匯入」。</p>
+        <textarea id="sxText" rows="3" placeholder="把資料碼貼在這裡" style="font-size:12px;min-height:56px"></textarea>
+        <div class="row" style="margin-top:6px"><button class="btn" type="button" id="sxCopy">複製資料碼</button><button class="btn primary" type="button" id="sxIn">匯入</button></div>
+      </details>
+    </section>
+
+    <section class="panel">
+      <h2>我儲存的模擬</h2>
+      <p class="hint">在模擬台按「儲存這張模擬」就會出現在這裡，下面每一欄可以挑來用。</p>
+      <div class="gallery" id="gallery"></div>
+      <div class="row" style="margin-top:10px"><button class="btn" type="button" id="btnBackup">備份到檔案</button><button class="btn" type="button" id="btnRestore">從備份檔還原</button></div>
+      <p class="hint" style="margin-top:6px">存檔只在這台裝置的這個瀏覽器裡。換手機、換瀏覽器、清除瀏覽紀錄就看不到，建議偶爾備份一次。</p>
+    </section>
+
+    <div id="cols"></div>
+
+    <section class="panel">
+      <h2>信上模擬圖的大小</h2>
+      <p class="hint">模擬圖排在信中間的空白處，每張旁邊標「× 張數」。排不下會接到下一張 A4。直式的片用直的格子。</p>
+      <div class="row">
+        <input type="number" id="tW" min="30" max="180" step="1" style="width:72px;flex:0 0 auto" aria-label="寬 mm"><span style="flex:0 0 auto">×</span>
+        <input type="number" id="tH" min="30" max="180" step="1" style="width:72px;flex:0 0 auto" aria-label="高 mm"><span style="flex:0 0 auto">mm</span>
+        <label style="flex:0 0 auto;display:flex;gap:4px;align-items:center;font-size:13px"><input type="checkbox" id="tLock"> 等比例</label>
+        <button class="btn" type="button" id="tNote" style="flex:0 0 auto">便條紙大小（83×55）</button>
+      </div>
+    </section>
+
+    <section class="panel">
+      <details class="more" id="more">
+        <summary>索超過一種戳</summary>
+        <p class="hint">一顆戳一欄。同一間郵局的不同戳也要分成兩欄，地址標籤會自動合併。</p>
+        <div class="row">
+          <label for="nCols" style="flex:0 0 auto">要索幾種戳</label>
+          <input type="number" id="nCols" min="1" max="12" style="width:80px;flex:0 0 auto">
+        </div>
+        <label class="f">版面</label>
+        <div class="seg" role="group" aria-label="版面">
+          <button type="button" id="lyEach">每種一張 A4</button>
+          <button type="button" id="lyPair">兩種合併一張 A4（左右，自己從中間剪）</button>
+        </div>
+      </details>
+    </section>
+
+    <section class="panel">
+      <h2>便條紙模擬圖</h2>
+      <p class="hint">把模擬圖印成便條紙大小，剪下來貼在片上或信上。可以彩色印。直式的圖會自動轉成橫的。張數不滿一頁也能印，空格留白。</p>
+      <div class="seg" role="group" aria-label="便條紙版面" style="margin-bottom:6px">
+        <button type="button" data-np="10">一頁 10 格（83×55）</button>
+        <button type="button" data-np="8">一頁 8 格（97×65，較大）</button>
+        <button type="button" data-np="c">自訂</button>
+      </div>
+      <div class="row">
+        <label for="nW" style="flex:0 0 auto">每格大小</label>
+        <input type="number" id="nW" min="30" max="190" step="1" style="width:72px;flex:0 0 auto" aria-label="寬 mm"><span style="flex:0 0 auto">×</span>
+        <input type="number" id="nH" min="30" max="190" step="1" style="width:72px;flex:0 0 auto" aria-label="高 mm"><span style="flex:0 0 auto">mm</span>
+        <label style="flex:0 0 auto;display:flex;gap:4px;align-items:center;font-size:13px"><input type="checkbox" id="nLock" checked> 等比例</label>
+        <span class="hint" id="nPer" style="margin:0;flex:1 1 auto"></span>
+      </div>
+      <div id="noteList"></div>
+      <div class="row" style="margin-top:6px">
+        <div style="flex:1;min-width:160px"><select id="noteAdd" aria-label="加入便條紙的模擬圖"></select></div>
+        <button class="btn" type="button" id="noteUp">上傳圖片（可多選）</button>
+      </div>
+    </section>
+
+    <section class="panel">
+      <h2>列印</h2>
+      <div class="row">
+        <div class="seg" role="group" aria-label="列印內容">
+          <button type="button" data-p="letter">索戳信</button>
+          <button type="button" data-p="label">地址標籤</button>
+          <button type="button" data-p="note">便條紙圖</button>
+          <button type="button" data-p="all">全部</button>
+        </div>
+        <button class="btn primary" type="button" id="btnImg">存成圖片</button>
+        <button class="btn" type="button" id="btnPdf">下載 PDF</button>
+        <button class="btn" type="button" id="btnPrint">列印</button>
+      </div>
+      <p class="hint">手機請按「存成圖片」：每一頁 A4 會變成一張圖，長按圖片就能存到相簿或分享，再拿去印。電腦可以直接按「列印」（A4、邊界「無」、縮放 100%）。「下載 PDF」在這個網址不能用（Claude 限制下載檔案）；電腦要 PDF 請按「列印」再選「另存為 PDF」。</p>
+      <div class="warnbox" id="warn" hidden></div>
+      <div class="hint" id="pdfLink" hidden style="margin-top:8px"></div>
+      <div class="row" style="margin-top:10px"><button class="btn danger" type="button" id="btnReset">清空這封信（寄件人保留）</button></div>
+    </section>
+  </div>
+
+  <div class="previewCol" id="previewCol">
+    <div class="measure" id="measure" aria-hidden="true"></div>
+    <div class="lettersWrap"><div class="ptitle" style="display:flex;align-items:center;gap:8px">索戳信預覽<span style="flex:1"></span><button class="btn" type="button" id="btnBW" aria-pressed="false">黑白預覽</button></div><div id="letters"></div></div>
+    <div class="notesWrap"><div class="ptitle">便條紙模擬圖預覽（沿虛線剪下）</div><div id="notes"></div></div>
+    <div class="labelsWrap"><div class="ptitle">地址標籤預覽（剪下貼在信封上）</div><div id="labels"></div></div>
+  </div>
+</div>
+<input type="file" id="fileAny" accept="image/*" hidden>
+<input type="file" id="fileMulti" accept="image/*" multiple hidden>
+<div id="imgView" hidden style="position:fixed;inset:0;z-index:40;background:rgba(10,15,13,.92);overflow:auto;padding:16px">
+  <div style="max-width:720px;margin:0 auto;color:#fff">
+    <div class="row" style="margin-bottom:10px"><strong style="flex:1">長按圖片 →「加入照片」或「分享」</strong><button class="btn" type="button" id="imgClose" style="color:#1d2422;background:#fff">關閉</button></div>
+    <p style="margin:0 0 10px;font-size:13px;color:#cfe3dc">每張圖都是一整頁 A4。印的時候紙張選 A4、不要加邊框；便條紙圖要剪的話，請確認印出來的格子是 83 × 55 mm（可以用尺量一下）。</p>
+    <div id="imgList"></div>
+  </div>
+</div>
+<div id="pdfStage" style="position:fixed;left:-12000px;top:0" aria-hidden="true"></div>
+<input type="file" id="fileRestore" accept="application/json,.json" hidden>
+
+<script>
+(() => {
+const $ = id => document.getElementById(id);
+const ls = {
+  get(k, d){ try{ const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; }catch{ return d; } },
+  set(k, v){ try{ localStorage.setItem(k, JSON.stringify(v)); return true; }catch{ return false; } }
+};
+const K = { notes:'maxicard.notes', sender:'maxicard.sender', sims:'maxicard.sims', marks:'maxicard.letterMarks', draft:'maxicard.letterDraft', offices:'maxicard.offices', print:'maxicard.letterPrint' };
+function toast(msg){ const t=document.createElement('div'); t.className='toast'; t.textContent=msg; document.body.appendChild(t); setTimeout(()=>t.remove(),2600); }
+function el(tag, props={}, ...kids){ const e=document.createElement(tag); for(const [k,v] of Object.entries(props)){ if(k==='class') e.className=v; else if(k==='style') e.style.cssText=v; else if(k.startsWith('on')) e[k]=v; else if(k in e) e[k]=v; else e.setAttribute(k,v); } for(const c of kids) if(c!=null) e.append(c); return e; }
+
+// Letter types: 中華郵政, and Japan 風景印 / 小型印 following the user's own templates (Japanese text, 連絡先, 押印位置).
+const TYPES = {
+  tw: { label:'中華郵政（台灣郵戳）',
+    intro:'辛苦的郵局工作人員您好：\n請幫我在郵票上蓋銷',
+    after:'(戳圖如下)',
+    mid:'蓋戳位置如以下圖示，或是明信片上也有黃色便條紙指示，請掀開蓋戳，蓋完能再貼回便條紙，防止油墨滲出。',
+    outro:'完成後直接將明信片及名片紙放回硬紙板或L夾，並置入回郵信封寄出即可。\n\n感謝您的協助，辛苦了，祝您工作順利！',
+    contact:'<聯絡地址以及電話>', unitSuffix:'收' },
+  fuke:   { label:'日本風景印', jp:true, markLbl:'風景印',
+    intro:'<風景印記念押印のお願い>\nご多忙の折、恐縮ですが、貴局の風景印を下記の様に押印し、返送用封筒にてお返し頂けます様よろしくお願い申し上げます。\n風景印で色濃く押印をお願い致します。',
+    outro:'どうもありがとうございます。', contact:'<連絡先>' },
+  kogata: { label:'日本小型印', jp:true, markLbl:'小型印',
+    intro:'ご多忙のところ恐れ入ります。\n大変お手数ですが、貴局の小型印を下記のように押印し、ご返送いただきますようお願い申し上げます。\n小型印で色濃く押印をお願い致します。',
+    outro:'どうもありがとうございます。', contact:'<連絡先>' }
+};
+const isJP = col => !!(TYPES[col.type]||{}).jp;
+// 押印位置: eight directions around the stamp
+const POS=['上','下','左','右','左上','右上','左下','右下'];
+function inferPos(src){ // where the postmark sits relative to the stamp on a saved simulation
+  const it=(src&&src.items)||[], m=it.find(i=>i.type==='mark'), st=it.filter(i=>i.type==='stamp');
+  if(!m||!st.length) return '下';
+  const s=st.reduce((a,b)=>Math.hypot(b.x-m.x,b.y-m.y)<Math.hypot(a.x-m.x,a.y-m.y)?b:a);
+  const a=Math.atan2(m.y-s.y,m.x-s.x)*180/Math.PI, k=Math.round(((a+360)%360)/45)%8;
+  return ['右','右下','下','左下','左','左上','上','右上'][k]; }
+function jdate(d){ const m=(d||'').match(/^\d{4}-(\d\d)-(\d\d)/); return m ? (+m[1])+'月'+(+m[2])+'日' : '不指定'; }
+function intlPhone(p){ p=(p||'').trim(); return /^0\d/.test(p) ? '+886 '+p.replace(/^0/,'').replace(/[-\s]/g,'') : p; }
+const TODAY=new Date().toLocaleDateString('sv',{timeZone:'Asia/Taipei'});
+let jpCat={kogata:[],fuke:[]}, jpP=null;
+function loadJP(){ return jpP||(jpP=Promise.all([
+  fetch('jp/marks.json').then(r=>r.json()).then(m=>{ jpCat.kogata=m.filter(x=>!x.nomail&&((x.deadline||x.end||'9')>=TODAY)).sort((a,b)=>(a.deadline||a.end).localeCompare(b.deadline||b.end)); }),
+  fetch('jp/fuke.json').then(r=>r.json()).then(m=>{ jpCat.fuke=m.sort((a,b)=>a.loc.localeCompare(b.loc)); })
+]).then(()=>{ let ch=false; draft.cols.forEach(c=>{ const m=markOf(c); if(isJP(c)&&m&&m.country==='jp'&&!c.addr){ setJPMark(c,m); ch=true; } }); if(ch){ save(); renderAll(); } else renderCols(); }).catch(()=>{ jpP=null; })); }
+const jpFind = m => [...jpCat.kogata,...jpCat.fuke].find(x=>x.id===m.id) || [...jpCat.kogata,...jpCat.fuke].find(x=>x.name===m.name&&(x.loc||'')===(m.loc||''));
+// Offices confirmed from the user's own address labels. Anything else is parsed from the postmark's 「郵件請寄」 text,
+// and every office the user prints with is remembered on this device.
+const DIR = [
+  { re:/臺北郵局|台北郵局|北門/, line1:'臺北 901 支', zip:'100003', addr:'臺北市中正區忠孝西路一段114號', office:'臺北北門郵局', unit:'營業管理科' },
+  { re:/桃園/, line1:'桃園 901 支', zip:'330005', addr:'桃園市桃園區成功路一段51號', office:'桃園成功路郵局', unit:'集郵服務中心' },
+  { re:/民權路/, line1:'臺中 901 支', zip:'400700', addr:'臺中市中區民權路86號3樓', office:'臺中民權路郵局', unit:'集郵服務中心' }
+];
+
+
+// Big data (saved simulations, postmark copies, uploads) lives in IndexedDB: far more room than localStorage (about 5 MB).
+// Older copies in localStorage are merged in once, then removed. Same origin as before, so nothing is lost on an update.
+const DB={ open(){ return this.p||(this.p=new Promise((res,rej)=>{ const r=indexedDB.open('maxicard',1); r.onupgradeneeded=()=>r.result.createObjectStore('kv'); r.onsuccess=()=>res(r.result); r.onerror=()=>rej(r.error); })); },
+  async get(k){ const db=await this.open(); return new Promise((res,rej)=>{ const q=db.transaction('kv').objectStore('kv').get(k); q.onsuccess=()=>res(q.result); q.onerror=()=>rej(q.error); }); },
+  async set(k,v){ const db=await this.open(); return new Promise((res,rej)=>{ const t=db.transaction('kv','readwrite'); t.objectStore('kv').put(v,k); t.oncomplete=()=>res(true); t.onerror=()=>rej(t.error); t.onabort=()=>rej(t.error); }); } };
+function mergeData(a,b){ // union of two saves of the same key: arrays by id, objects by key
+  if(Array.isArray(a)&&Array.isArray(b)){ const seen=new Set(a.map(x=>x&&x.id)); return a.concat(b.filter(x=>!(x&&x.id&&seen.has(x.id)))); }
+  if(a&&b&&typeof a==='object'&&typeof b==='object'&&!Array.isArray(a)&&!Array.isArray(b)) return Object.assign({},b,a);
+  return a!==undefined?a:b; }
+async function loadStore(k,d){
+  let old; try{ const s=localStorage.getItem(k); old=s?JSON.parse(s):undefined; }catch{}
+  try{ let v=await DB.get(k);
+    if(old!==undefined){ v = (k==='maxicard.letterDraft'||k==='maxicard.notes') ? (v!==undefined?v:old) : mergeData(v,old); await DB.set(k,v); try{ localStorage.removeItem(k); }catch{} }
+    return v===undefined?d:v; }
+  catch{ return old===undefined?d:old; } }
+async function saveStore(k,v){ try{ await DB.set(k,v); return true; }catch{ try{ localStorage.setItem(k,JSON.stringify(v)); return true; }catch{ return false; } } }
+const bc=('BroadcastChannel' in window)?new BroadcastChannel('maxicard'):null;
+try{ navigator.storage&&navigator.storage.persist&&navigator.storage.persist(); }catch{}
+
+let sender = Object.assign({name:'',zip:'',addr:'',phone:'',roman:''}, ls.get(K.sender,{}));
+let sims = [];
+let lmarks = {};
+let offices = ls.get(K.offices, []);
+let catalogMarks = [];
+const newCol = from => ({ type:'tw', mark:null, sname:'', line1:'', zip:'', addr:'', office:'', unit:'', intro:null, mid:null, outro:null, sims:[], date:'', pos:[],
+  ...(from ? { type:from.type, line1:from.line1, zip:from.zip, addr:from.addr, office:from.office, unit:from.unit } : {}) });
+let draft = null;
+function fixDraft(){
+if(!draft || !Array.isArray(draft.cols) || !draft.cols.length) draft = { layout:'pair', cols:[newCol()] };
+if(!draft.tile) draft.tile={w:83,h:55,lock:true};
+}
+fixDraft();
+
+let saveT=null;
+function save(){ clearTimeout(saveT); saveT=setTimeout(()=>{ ls.set(K.sender,sender); saveStore(K.draft,draft).then(ok=>{ if(!ok) toast('瀏覽器空間不足，草稿沒有存到'); }); },300); }
+
+const simById = id => sims.find(s=>s.id===id);
+const markOf = col => col.mark ? lmarks[col.mark] || null : null;
+const T = (col, key) => col[key]!=null ? col[key] : (TYPES[col.type]||TYPES.tw)[key];
+const total = col => col.sims.reduce((a,s)=>a+(parseInt(s.count)||0),0) + (isJP(col)?(col.pos||[]).reduce((a,r)=>a+(parseInt(r.n)||0),0):0);
+
+// ---------- postmark helpers ----------
+function md(d){ const m=(d||'').match(/^\d{4}-(\d\d)-(\d\d)/); return m ? (+m[1])+'/'+(+m[2]) : ''; }
+function tailOf(loc){ const m=(loc||'').match(/[)）]\s*([^()（）]{1,12})\s*$/); return m ? m[1].trim() : ''; }
+function defaultName(m){
+  if(!m) return '';
+  if(m.cat==='紀念戳') return m.name.replace(/[（(].*?[)）]$/,'')+'紀念戳';
+  if(m.cat==='臨時郵局'){ const t=tailOf(m.loc); return m.name+(t?' '+md(m.start)+' '+t:'')+'癸戳'; }
+  return m.name||'';
+}
+function line1Of(addr){ const m=(addr||'').match(/^(.{2})[市縣]/); return m ? m[1].replace('台','臺')+' 901 支' : ''; }
+function parseOffice(loc){
+  const t=((loc||'').match(/郵件請寄[:：]?\s*([^)）]+)/)||[])[1]||''; if(!t) return null;
+  for(const o of offices) if(o.office && t.includes(o.office.replace(/郵局.*/,''))) return {...o};
+  for(const o of DIR) if(o.re.test(t)) { const {re,...r}=o; return r; }
+  let zip='', addr='', rest=t;
+  const am=t.match(/(\d{3,6})?\s*([^\s\d:：(（]{2}[市縣][^\s(（)）]*?號(?:\d+樓)?)/);
+  if(am){ zip=am[1]||''; addr=am[2]; rest=t.replace(am[0],' '); }
+  rest=rest.replace(/地址[:：]?/,'').replace(/[()（）]/g,' ').trim();
+  const om=rest.match(/(\S*?(?:郵局|集郵中心))\s*(.*)/);
+  return { line1:line1Of(addr), zip, addr, office:om?om[1]:rest, unit:om?om[2].trim():'' };
+}
+function setMark(col, id){
+  col.mark=id; const m=lmarks[id];
+  if(m && m.country==='jp'){ setJPMark(col,m); loadJP(); return; }
+  col.sname=defaultName(m);
+  if(m && !col.office && !col.addr){ const o=parseOffice(m.loc); if(o) Object.assign(col,o); }
+}
+function setJPMark(col, m){
+  const c=jpFind(m)||m; col.sname=m.name||'';
+  if(m.cat==='風景印'){ const z=(c.loc||'').match(/〒\s*(\d{3}-?\d{4})\s*([^｜]*)/); Object.assign(col,{office:m.name, zip:z?z[1]:'', addr:z?z[2].trim():'', unit:''}); }
+  else if(m.cat==='小型印'){ const ml=c.mail; col.office=ml&&ml.office||(c.office||(c.loc||'').split('｜')[0]); col.zip=ml?ml.zip:''; col.addr=ml?ml.addr:''; col.unit=ml&&ml.attn||'';
+    if(c.start&&c.start===c.end) col.date=c.start; }
+}
+function rememberMark(m){ // catalog mark -> keep a copy on this device so the letter still works after it leaves the catalog
+  if(!lmarks[m.id]){ lmarks[m.id]={id:m.id,name:m.name,cat:m.cat,loc:m.loc||'',start:m.start||'',country:m.country||'tw',mail:m.mail||null,mmW:m.mmW,mmH:m.mmH,img:m.img,src:m.src||''};
+    saveStore(K.marks,lmarks).then(ok=>{ if(!ok) toast('瀏覽器空間不足'); }); }
+}
+
+// ---------- image upload ----------
+let uploadCb=null;
+function pickFile(cb){ uploadCb=cb; $('fileAny').click(); }
+$('fileAny').onchange=e=>{ const f=e.target.files[0]; e.target.value=''; if(!f||!uploadCb) return; loadFile(f,uploadCb); };
+function loadFile(f, cb){
+  const u=URL.createObjectURL(f), im=new Image();
+  im.onload=()=>{ const max=1100, s=Math.min(1,max/Math.max(im.width,im.height)), c=document.createElement('canvas');
+    c.width=Math.round(im.width*s); c.height=Math.round(im.height*s); const g=c.getContext('2d'); g.fillStyle='#fff'; g.fillRect(0,0,c.width,c.height); g.drawImage(im,0,0,c.width,c.height);
+    URL.revokeObjectURL(u); cb({url:c.toDataURL('image/jpeg',0.85), w:im.width, h:im.height}); };
+  im.onerror=()=>toast('這個檔案無法讀取，請換一張 JPG 或 PNG'); im.src=u; }
+
+// ---------- form ----------
+function bindSender(){
+  const map={sZip:'zip',sName:'name',sAddr:'addr',sPhone:'phone',sRoman:'roman'};
+  for(const [id,key] of Object.entries(map)){ $(id).value=sender[key]||''; $(id).oninput=()=>{ sender[key]=$(id).value; save(); renderPreview(); }; }
+}
+function renderGallery(){
+  const g=$('gallery'); g.textContent='';
+  if(!sims.length){ g.append(el('p',{class:'empty'},'還沒有儲存的模擬。到模擬台排好郵票郵戳後按「儲存這張模擬」，或在下面的欄位直接上傳模擬圖。')); return; }
+  for(const s of sims){
+    const del=el('button',{class:'x',type:'button',title:'刪除','aria-label':'刪除 '+s.name,onclick:()=>{
+      if(!confirm('刪除「'+s.name+'」？')) return;
+      sims=sims.filter(x=>x!==s); saveStore(K.sims,sims); bc&&bc.postMessage('sims'); draft.cols.forEach(c=>c.sims=c.sims.filter(x=>x.sim!==s.id)); save(); renderAll(); }},'✕');
+    g.append(el('figure',{},el('img',{src:s.img,alt:''}),el('figcaption',{},el('span',{title:s.name},s.name),del),
+      el('div',{class:'hint',style:'margin:0'},(s.t||'').slice(0,10))));
+  }
+}
+function field(label, col, key, opts={}){
+  const inp=el(opts.area?'textarea':'input',{type:'text',value:col[key]||'',placeholder:opts.ph||''});
+  if(opts.area) inp.rows=opts.rows||2;
+  inp.oninput=()=>{ col[key]=inp.value; save(); renderPreview(); checkWarn(); };
+  return [el('label',{class:'f'},label), inp];
+}
+function renderCols(){
+  const box=$('cols'); box.textContent=''; const n=draft.cols.length;
+  draft.cols.forEach((col,i)=>{
+    const p=el('section',{class:'panel col'});
+    const head=el('h2',{},n>1?`第 ${i+1} 顆戳`:'索戳內容',el('span',{class:'spacer'}));
+    if(n>1) head.append(el('button',{class:'btn danger',type:'button',onclick:()=>{ draft.cols.splice(i,1); save(); renderAll(); }},'刪除這欄'));
+    p.append(head);
+
+    // type
+    const jp=isJP(col), TY=TYPES[col.type]||TYPES.tw;
+    const ty=el('select',{'aria-label':'信的種類'});
+    for(const [k,t] of Object.entries(TYPES)){ const o=el('option',{value:k},t.label); if(t.soon) o.disabled=true; ty.append(o); }
+    ty.value=col.type; ty.onchange=()=>{ const was=isJP(col); col.type=ty.value; const m=markOf(col);
+      if(m && (m.country==='jp')!==isJP(col) || (m && isJP(col) && m.cat!==TYPES[col.type].markLbl)) col.mark=null;
+      if(was!==isJP(col)){ col.sname=''; ['line1','zip','addr','office','unit'].forEach(k=>col[k]=''); }
+      if(isJP(col)) loadJP(); save(); renderAll(); };
+    p.append(el('label',{class:'f'},'種類'), ty);
+
+    // postmark
+    const m=markOf(col);
+    const th=el('div',{class:'th'}, m ? el('img',{src:m.img,alt:''}) : el('span',{class:'hint',style:'margin:0'},'戳圖'));
+    const sel=el('select',{'aria-label':'選擇郵戳'});
+    sel.append(el('option',{value:''},'— 選擇郵戳 —'));
+    let cat;
+    if(jp){
+      const mine=Object.values(lmarks).filter(x=>x.country==='jp'&&x.cat===TY.markLbl);
+      if(mine.length){ const g=el('optgroup',{label:'模擬片上用過的'+TY.markLbl}); mine.forEach(x=>g.append(el('option',{value:x.id},x.name))); sel.append(g); }
+      cat=jpCat[col.type].filter(x=>!lmarks[x.id]);
+      if(cat.length){ const g=el('optgroup',{label:col.type==='fuke'?'風景印（已收錄的郵局）':'小型印（依郵頼截止日排序）'});
+        cat.forEach(x=>g.append(el('option',{value:x.id}, col.type==='fuke' ? x.name+'　'+(x.loc.match(/〒\S*\s*(\S{2,4}?[都道府県])/)||['',''])[1] : (x.deadline?'截止 '+md(x.deadline)+' ':'')+x.name+'（'+x.office+'）'))); sel.append(g); }
+      else if(!jpP) loadJP();
+    } else {
+      const mine=Object.values(lmarks).filter(x=>x.country!=='jp');
+      if(mine.length){ const g=el('optgroup',{label:'模擬片上用過的郵戳'}); mine.forEach(x=>g.append(el('option',{value:x.id},(x.start?x.start+' ':'')+x.name+(tailOf(x.loc)?' '+tailOf(x.loc):'')))); sel.append(g); }
+      cat=catalogMarks.filter(x=>!lmarks[x.id]);
+      if(cat.length){ const g=el('optgroup',{label:'中華郵政臨局戳／紀念戳'}); cat.forEach(x=>g.append(el('option',{value:x.id},x.start+' '+x.name+(tailOf(x.loc)?' '+tailOf(x.loc):'')))); sel.append(g); }
+    }
+    sel.value=col.mark||'';
+    sel.onchange=()=>{ const id=sel.value; if(!id){ col.mark=null; save(); renderAll(); return; }
+      const c=cat.find(x=>x.id===id); if(c) rememberMark(c); setMark(col,id); save(); renderAll(); };
+    const up=el('button',{class:'btn',type:'button',onclick:()=>pickFile(r=>{
+      const mm=parseFloat(prompt('戳的直徑或長邊是幾 mm？',jp&&col.type==='kogata'?'32':'36'))||36; const id='up'+Date.now();
+      const L=Math.max(r.w,r.h); lmarks[id]={id,name:'自己上傳的戳',cat:jp?TY.markLbl:'自己上傳',loc:'',start:'',country:jp?'jp':'tw',mmW:mm*r.w/L,mmH:mm*r.h/L,img:r.url};
+      saveStore(K.marks,lmarks); col.mark=id; col.sname=col.sname||''; save(); renderAll(); })},'上傳戳圖');
+    p.append(el('label',{class:'f'},'要索的郵戳'), el('div',{class:'markpick'},th,el('div',{},sel,el('div',{class:'row',style:'margin-top:6px'},up))));
+    if(!jp) p.append(...field('戳名（印在信上，也用在地址標籤「索…」）',col,'sname',{ph:'例如：臺北2026世界郵展 11/23 美食日癸戳'}));
+    else if(col.type==='kogata') p.append(...field('小型印名稱（印在信上，畫底線）',col,'sname',{ph:'例如：切手の博物館のクリスマス'}));
+    if(jp){ const dt=el('input',{type:'date',value:col.date||''}); dt.oninput=()=>{ col.date=dt.value; save(); renderPreview(); };
+      p.append(el('label',{class:'f'},'押印日付（空白＝不指定）'), el('div',{class:'row'},el('div',{style:'flex:1;min-width:140px'},dt),
+        el('button',{class:'btn',type:'button',onclick:()=>{ col.date=''; save(); renderAll(); }},'不指定'))); }
+
+    // recipient
+    p.append(el('h2',{style:'margin-top:14px'},jp?'收件郵局（郵頼送付先）':'收件郵局'));
+    const pick=el('select',{'aria-label':'常用郵局'}); pick.append(el('option',{value:''},'— 從常用郵局帶入 —'));
+    const all=[...offices.filter(o=>!!o.jp===jp).map(o=>({...o,_s:'我用過的'})), ...(jp?[]:DIR.map(({re,...o})=>({...o,_s:'內建'})))];
+    all.forEach((o,j)=>pick.append(el('option',{value:j},`${o.office} ${o.unit||''}（${o._s}）`)));
+    pick.onchange=()=>{ const o=all[+pick.value]; if(!o) return; ['line1','zip','addr','office','unit'].forEach(k=>col[k]=o[k]||''); save(); renderAll(); };
+    if(all.length) p.append(pick);
+    if(jp){
+      p.append(el('div',{class:'grid2'},
+        el('div',{},...field('〒',col,'zip',{ph:'170-8799'})),
+        el('div',{},...field('局名',col,'office',{ph:'豊島郵便局'}))));
+      p.append(...field('住所',col,'addr',{ph:'東京都豊島区東池袋3-18-1'}));
+      if(col.type==='kogata') p.append(...field('信封紅字（空白就寫「小型印名稱」記念押印担当 様）',col,'unit',{ph:'「切手の博物館のクリスマス」記念押印担当'}));
+      const c=m&&jpFind(m);
+      if(m && m.cat==='小型印' && c && !c.mail) p.append(el('p',{class:'hint',style:'margin-top:6px'},'官網沒有寫郵頼送付先，請自己確認地址。'));
+      if(m && c && c.src) p.append(el('p',{class:'hint',style:'margin-top:6px'},el('a',{href:c.src,target:'_blank',rel:'noopener'},'看官網資料')));
+    } else {
+      p.append(el('div',{class:'grid2'},
+        el('div',{},...field('信封第一行',col,'line1',{ph:'臺北 901 支'})),
+        el('div',{},...field('郵遞區號',col,'zip',{ph:'100003'}))));
+      p.append(...field('地址',col,'addr',{ph:'臺北市中正區忠孝西路一段114號'}));
+      p.append(el('div',{class:'grid2',style:'grid-template-columns:minmax(0,1fr) minmax(0,1fr)'},
+        el('div',{},...field('郵局',col,'office',{ph:'臺北北門郵局'})),
+        el('div',{},...field('單位',col,'unit',{ph:'營業管理科'}))));
+      if(m && m.loc) p.append(el('p',{class:'hint',style:'margin-top:6px'},'官網寫：'+(m.loc.match(/[（(][^()（）]*郵件請寄[^()（）]*[)）]/)||[m.loc])[0]));
+    }
+
+    // simulations
+    p.append(el('h2',{style:'margin-top:14px'},jp?'押印位置與張數':'模擬片與張數'),
+      el('p',{class:'hint'},jp?'每張模擬片會印在信上當位置示意，方位會依模擬片自動判斷，可以改。不附模擬圖的（例如收集戳片的「切手の右下」）用下面的「＋ 加一個方位」。':'同一顆戳可以放 1～3 張不同的模擬片，各自填要蓋幾張。'));
+    col.sims.forEach((s,j)=>{
+      const src=s.sim ? simById(s.sim) : s; if(!src) return;
+      const cnt=el('input',{type:'number',min:'1',max:'999',value:s.count||'',placeholder:'張數','aria-label':'張數'});
+      if(!(parseInt(s.count)>0)) cnt.classList.add('bad');
+      cnt.oninput=()=>{ s.count=cnt.value; cnt.classList.toggle('bad',!(parseInt(s.count)>0)); save(); renderPreview(); checkWarn(); };
+      const ln=el('input',{type:'checkbox',checked:s.lines!==false}); ln.onchange=()=>{ s.lines=ln.checked; save(); renderPreview(); };
+      const nmCell=el('div',{style:'min-width:0'},el('div',{class:'nm',title:src.name||''},src.name||'上傳的模擬圖'));
+      if(jp){ const ps=el('select',{'aria-label':'押印方位',style:'padding:2px 4px;font-size:12px;margin:2px 0'}); POS.forEach(x=>ps.append(el('option',{value:x},'切手の'+x)));
+        ps.value=s.pos||inferPos(src); ps.onchange=()=>{ s.pos=ps.value; save(); renderPreview(); }; nmCell.append(ps); }
+      if(src.items&&src.items.length) nmCell.append(el('label',{style:'font-size:12px;display:flex;gap:4px;align-items:center'},ln,jp?'標示切手、'+TY.markLbl+'位置':'標示郵票、郵戳位置'));
+      p.append(el('div',{class:'simrow'},el('img',{src:src.img,alt:''}),nmCell,
+        el('div',{class:'row',style:'gap:4px;flex-wrap:nowrap'},cnt,el('span',{},jp?'枚':'張')),
+        el('button',{class:'btn danger',type:'button','aria-label':'移除這張模擬片',onclick:()=>{ col.sims.splice(j,1); save(); renderAll(); }},'✕')));
+    });
+    if(col.sims.length<3){
+      const add=el('select',{'aria-label':'加入儲存的模擬'}); add.append(el('option',{value:''},sims.length?'＋ 加入儲存的模擬…':'（還沒有儲存的模擬）'));
+      sims.forEach(s=>add.append(el('option',{value:s.id},s.name+' · '+(s.t||'').slice(0,10))));
+      add.disabled=!sims.length;
+      add.onchange=()=>{ const s=simById(add.value); if(!s) return; col.sims.push({sim:s.id,count:''});
+        if(!col.mark && s.marks && s.marks[0] && lmarks[s.marks[0]] && (lmarks[s.marks[0]].country==='jp')===isJP(col)) setMark(col,s.marks[0]); save(); renderAll(); };
+      const upS=el('button',{class:'btn',type:'button',onclick:()=>pickFile(r=>{ col.sims.push({img:r.url,w:r.w,h:r.h,name:'上傳的模擬圖',count:''}); save(); renderAll(); })},'上傳模擬圖');
+      p.append(el('div',{class:'row'},el('div',{style:'flex:1;min-width:160px'},add),upS));
+    }
+    if(jp){
+      col.pos=col.pos||[];
+      col.pos.forEach((r,j)=>{
+        const ps=el('select',{'aria-label':'押印方位',style:'flex:1'}); POS.forEach(x=>ps.append(el('option',{value:x},'切手の'+x+'に押印')));
+        ps.value=r.p; ps.onchange=()=>{ r.p=ps.value; save(); renderPreview(); };
+        const n=el('input',{type:'number',min:'1',max:'999',value:r.n||'',placeholder:'枚數','aria-label':'枚數',style:'width:80px'});
+        if(!(parseInt(r.n)>0)) n.classList.add('bad');
+        n.oninput=()=>{ r.n=n.value; n.classList.toggle('bad',!(parseInt(r.n)>0)); save(); renderPreview(); checkWarn(); };
+        p.append(el('div',{class:'posrow'},ps,el('span',{},'×'),n,el('span',{},'枚'),
+          el('button',{class:'btn danger',type:'button','aria-label':'移除這個方位',onclick:()=>{ col.pos.splice(j,1); save(); renderAll(); }},'✕')));
+      });
+      p.append(el('div',{class:'row',style:'margin-top:4px'},el('button',{class:'btn',type:'button',onclick:()=>{ col.pos.push({p:'右下',n:''}); save(); renderAll(); }},'＋ 加一個方位（不附模擬圖）')));
+    }
+
+    // texts
+    const d=el('details',{class:'texts'},el('summary',{},jp?'修改日文內容':'修改索戳文字'));
+    d.append(...field(jp?'開頭':'開頭（戳名前）',{get intro(){return T(col,'intro')}, set intro(v){col.intro=v}},'intro',{area:true,rows:jp?4:2}));
+    if(!jp) d.append(...field('戳圖下方',{get mid(){return T(col,'mid')}, set mid(v){col.mid=v}},'mid',{area:true,rows:3}));
+    d.append(...field(jp?'結尾（連絡先前）':'結尾（寄件人前）',{get outro(){return T(col,'outro')}, set outro(v){col.outro=v}},'outro',{area:true,rows:jp?2:4}));
+    d.append(el('div',{class:'row',style:'margin-top:6px'},el('button',{class:'btn',type:'button',onclick:()=>{ col.intro=col.mid=col.outro=null; save(); renderAll(); }},'回復預設文字')));
+    if(col.intro!=null||col.mid!=null||col.outro!=null) d.open=true;
+    p.append(d);
+    box.append(p);
+  });
+}
+function renderMore(){
+  const n=draft.cols.length; $('nCols').value=n; if(n>1) $('more').open=true;
+  $('lyEach').setAttribute('aria-pressed',String(draft.layout==='each')); $('lyPair').setAttribute('aria-pressed',String(draft.layout!=='each'));
+}
+$('nCols').onchange=()=>{ const n=Math.max(1,Math.min(12,parseInt($('nCols').value)||1));
+  while(draft.cols.length<n) draft.cols.push(newCol(draft.cols[draft.cols.length-1]));
+  if(draft.cols.length>n){ if(!confirm(`會刪掉後面 ${draft.cols.length-n} 欄，確定？`)){ renderMore(); return; } draft.cols.length=n; }
+  save(); renderAll(); };
+$('lyEach').onclick=()=>{ draft.layout='each'; save(); renderMore(); renderPreview(); };
+$('lyPair').onclick=()=>{ draft.layout='pair'; save(); renderMore(); renderPreview(); };
+
+// ---------- preview ----------
+const PX=96/25.4, NS='http://www.w3.org/2000/svg';
+function svg(tag, attrs){ const e=document.createElementNS(NS,tag); for(const [k,v] of Object.entries(attrs)) e.setAttribute(k,v); return e; }
+function simsOf(col){ const jp=isJP(col), lb=jp?{mark:TYPES[col.type].markLbl,stamp:'切手',unit:'枚'}:{mark:'郵戳',stamp:'郵票',unit:'張'};
+  return col.sims.map(s=>{ const src=s.sim?simById(s.sim):s; return {src, count:s.count, lines:s.lines!==false, lb, pos:jp&&src?(s.pos||inferPos(src)):null}; }).filter(x=>x.src); }
+// Japanese instruction lines: one per direction, extra directions (no picture) first
+function jpLines(col){ const map=new Map(), add=(p,n,fig)=>{ const r=map.get(p)||{n:0,fig:false}; r.n+=n; r.fig=r.fig||fig; map.set(p,r); };
+  (col.pos||[]).forEach(r=>add(r.p,parseInt(r.n)||0,false)); simsOf(col).forEach(x=>add(x.pos,parseInt(x.count)||0,true));
+  return [...map].map(([p,r])=>'＊切手の'+p+'に押印 × '+(r.n||'?')+(r.fig&&map.size>1?'（下図）':'')); }
+function jpContact(){ const a=(sender.addr||'').replace(/\s*\n\s*/g,' ').trim();
+  return [(sender.name||'')+(sender.roman?' ('+sender.roman+')':''), sender.zip, a?'台湾 '+a:'', intlPhone(sender.phone)].filter(Boolean).join('\n')||'（請填寄件人）'; }
+function countText(col){ return ' × '+(total(col)||'?')+' 枚'; }
+// first half: the whole letter with an empty .sims box; continuation half: only the tag, a heading and the box
+function buildHalf(col, i, n, mode, cont){
+  const h=el('div',{class:'half'}), box=el('div',{class:'sims'});
+  if(cont){ h.append(el('p',{class:'cont'},isJP(col)?'（つづき）'+(col.sname||col.office)+'　押印位置':'（續）'+(col.sname||'（戳名）')+countText(col)+'　蓋戳位置圖示'), box); return {h,box}; }
+  if(isJP(col)) return buildJP(col,mode,h,box);
+  const m=markOf(col), name=col.sname||'（戳名）';
+  h.append(el('p',{},T(col,'intro')), el('p',{class:'sname'},name+countText(col)), el('p',{class:'after'},T(col,'after')));
+  const scale = mode==='single' ? 1.5 : 1, cap = mode==='single' ? 60 : 44;
+  if(m){ let w=(m.mmW||36)*scale, hh=(m.mmH||36)*scale; const f=Math.min(1,cap/Math.max(w,hh)); w*=f; hh*=f;
+    h.append(el('img',{class:'mk',src:m.img,alt:'',style:`width:${w}mm;height:${hh}mm`})); }
+  else h.append(el('div',{class:'mkph',style:`width:${36*scale}mm;height:${36*scale}mm`},'戳圖'));
+  h.append(el('p',{},T(col,'mid')), box);
+  h.append(el('p',{},T(col,'outro')), el('p',{class:'contact'},T(col,'contact')));
+  h.append(el('div',{class:'sender'},[sender.zip, sender.addr, sender.name?sender.name+' 收':'', sender.phone].filter(Boolean).join('\n')||'（請填寄件人）'));
+  return {h,box};
+}
+function markImg(m, mode){ const scale = mode==='single' ? 1.5 : 1, cap = mode==='single' ? 60 : 44;
+  if(!m) return el('div',{class:'mkph',style:`width:${36*scale}mm;height:${36*scale}mm`},'戳圖');
+  let w=(m.mmW||36)*scale, hh=(m.mmH||36)*scale; const f=Math.min(1,cap/Math.max(w,hh)); w*=f; hh*=f;
+  return el('img',{class:'mk',src:m.img,alt:'',style:`width:${w}mm;height:${hh}mm`}); }
+function buildJP(col, mode, h, box){
+  const off=col.office||'（郵便局）';
+  h.append(el('p',{class:'to'}, col.type==='fuke' ? off+'　御中' : off+'　記念押印担当　様'));
+  if(col.type==='kogata') h.append(el('p',{class:'sname ctr'},col.sname||'（小型印名稱）'));
+  h.append(el('p',{},T(col,'intro')), markImg(markOf(col),mode));
+  h.append(el('p',{class:'jl'},'＊押印日付：'+jdate(col.date)), el('p',{class:'jl'},'＊台数：'+(total(col)||'?')+'枚'));
+  jpLines(col).forEach(t=>h.append(el('p',{class:'jl'},t)));
+  h.append(box, el('p',{},T(col,'outro')), el('p',{class:'contact'},T(col,'contact')), el('div',{class:'sender'},jpContact()));
+  return {h,box}; }
+// free space (mm) of the empty .sims box, measured on an unscaled A4 off screen
+function measure(h, mode){
+  const M=$('measure'), sh=el('div',{class:'sheet letter '+mode}); sh.append(h); if(mode==='pair') sh.append(el('div',{class:'half blank'}));
+  M.append(sh); const r=h.querySelector('.sims').getBoundingClientRect(); sh.remove(); return {w:r.width/PX, h:r.height/PX};
+}
+const GUT=8, CAP=6, GAP=3; // label strip above the picture, caption below, space between tiles (mm)
+// every picture gets the same tile (default = sticky-note size); portrait pictures use the tile turned upright
+function tileSize(x, maxW){
+  const s=x.src, a=(s.w&&s.h)?s.w/s.h:1.48, L=Math.max(draft.tile.w,draft.tile.h), S=Math.min(draft.tile.w,draft.tile.h);
+  const bw=a<1?S:L, bh=a<1?L:S; let w=bw, ih=w/a; if(ih>bh){ ih=bh; w=ih*a; } if(w>maxW){ ih*=maxW/w; w=maxW; }
+  return {w, ih, gut:(x.lines&&s.items&&s.items.length)?GUT:0};
+}
+function figure(x, w, ih, gut){
+  const s=x.src, fb=el('div',{class:'fbox',style:`width:${w}mm;height:${ih+gut}mm`});
+  fb.append(el('img',{src:s.img,alt:'',style:`top:${gut}mm;width:${w}mm;height:${ih}mm`}));
+  const sv=svg('svg',{width:w+'mm',height:(ih+gut)+'mm',viewBox:`0 0 ${w} ${ih+gut}`});
+  if(gut){ const f=w/s.w, pts=s.items.map(it=>{ const r=(it.rot||0)*Math.PI/180, c=Math.abs(Math.cos(r)), sn=Math.abs(Math.sin(r));
+      return {ax:it.x*f, ay:gut+it.y*f, hw:it.w?(it.w*c+it.h*sn)/2*f:0, hh:it.h?(it.w*sn+it.h*c)/2*f:0, round:it.type==='mark', t:it.type==='mark'?x.lb.mark:x.lb.stamp}; }).sort((a,b)=>a.ax-b.ax);
+    const sp=Math.max(11,...pts.map(p=>p.t.length*4.3+2.5)), lo=6, hi=w-6; let prev=-1e9; pts.forEach(p=>{ p.lx=Math.max(lo,Math.min(hi,p.ax),prev+sp); prev=p.lx; });
+    for(let k=pts.length-1, nxt=1e9;k>=0;k--){ pts[k].lx=Math.min(pts[k].lx,nxt-sp,hi); nxt=pts[k].lx; }
+    for(const p of pts){
+      // end the line on the stamp's frame / the postmark's rim, not at its centre
+      const ly=gut-1.6, dx=p.lx-p.ax, dy=ly-p.ay; let ex=p.ax, ey=p.ay;
+      if(p.hw&&p.hh&&(dx||dy)){ const t=p.round ? 1/Math.sqrt((dx/p.hw)**2+(dy/p.hh)**2) : Math.min(dx?p.hw/Math.abs(dx):1e9, dy?p.hh/Math.abs(dy):1e9);
+        if(t<1){ ex=p.ax+dx*t; ey=p.ay+dy*t; } }
+      sv.append(svg('line',{x1:p.lx,y1:ly,x2:ex,y2:ey,stroke:'#fff','stroke-width':1.1,'stroke-linecap':'round'}));
+      sv.append(svg('line',{x1:p.lx,y1:ly,x2:ex,y2:ey,stroke:'#000','stroke-width':.4,'stroke-linecap':'round'}));
+      sv.append(svg('circle',{cx:ex,cy:ey,r:.8,fill:'#000',stroke:'#fff','stroke-width':.35}));
+      fb.append(el('span',{class:'lbl',style:`left:${p.lx}mm`},p.t)); }
+    fb.append(sv); }
+  return el('figure',{style:`width:${w}mm`},fb,el('figcaption',{},(x.pos?'切手の'+x.pos+'　':'')+'× '+((parseInt(x.count)||0)||'?')+' '+x.lb.unit));
+}
+// one 欄 -> one or more halves; pictures keep their real size and spill onto extra A4 when they don't fit
+// one 欄 -> one or more halves; pictures are tiled in rows in the blank middle area and spill onto another A4 when full
+function colHalves(col, i, n, mode){
+  const out=[]; let queue=simsOf(col), cont=false, guard=0;
+  do{
+    const {h,box}=buildHalf(col,i,n,mode,cont), free=measure(h,mode); out.push(h);
+    let used=0, row=null, placed=0;
+    const newRow=()=>{ row={el:el('div',{class:'srow'}),w:0,h:0,n:0}; box.append(row.el); };
+    while(queue.length){
+      const x=queue[0]; let t=tileSize(x,free.w), th=t.gut+t.ih+CAP;
+      if(row && row.n && row.w+GAP+t.w<=free.w+.1 && used+Math.max(row.h,th)<=free.h+.5){
+        row.el.append(figure(x,t.w,t.ih,t.gut)); row.w+=GAP+t.w; row.h=Math.max(row.h,th); row.n++; placed++; queue.shift(); continue; }
+      const top=used+(row&&row.n?row.h+GAP:0);
+      if(top+th>free.h+.5){
+        if(placed || !cont) break;
+        const f=Math.max(.2,(free.h-top-t.gut-CAP)/t.ih); t={...t,w:t.w*f,ih:t.ih*f}; th=t.gut+t.ih+CAP; } // a tile taller than a whole page
+      used=top; newRow(); row.el.append(figure(x,t.w,t.ih,t.gut)); row.w=t.w; row.h=th; row.n=1; placed++; queue.shift();
+    }
+    cont=true;
+  }while(queue.length && ++guard<20);
+  return out;
+}
+function labelGroups(){
+  const map=new Map();
+  for(const c of draft.cols){ const key=[isJP(c)?c.type:'tw',c.zip,c.addr,c.office,c.type==='kogata'?(c.unit||c.sname):c.unit].join('|'); if(!map.has(key)) map.set(key,{c,names:[]}); if(c.sname) map.get(key).names.push(c.sname); }
+  return [...map.values()];
+}
+function renderPreview(){
+  const L=$('letters'); L.textContent=''; const cols=draft.cols, n=cols.length, wrap=sh=>el('div',{class:'sw'},sh);
+  if(n===1 || draft.layout==='each') cols.forEach((c,i)=>colHalves(c,i,n,'single').forEach(h=>{ const s=el('div',{class:'sheet letter single'}); s.append(h); L.append(wrap(s)); }));
+  else for(let i=0;i<n;i+=2){ const A=colHalves(cols[i],i,n,'pair'), B=cols[i+1]?colHalves(cols[i+1],i+1,n,'pair'):[];
+    for(let k=0;k<Math.max(A.length,B.length);k++){ const s=el('div',{class:'sheet letter pair'}); s.append(A[k]||el('div',{class:'half blank'}), B[k]||el('div',{class:'half blank'})); L.append(wrap(s)); } }
+  const B=$('labels'); B.textContent=''; const groups=labelGroups(); let sheet=null;
+  groups.forEach((g,i)=>{ if(i%8===0){ sheet=el('div',{class:'sheet labels'}); B.append(el('div',{class:'sw'},sheet)); } const c=g.c;
+    if(isJP(c)){ sheet.append(el('div',{class:'lab jp'}, el('div',{},'To: 日本 (Japan)'), el('div',{},'〒'+(c.zip||'')), el('div',{},c.addr||''),
+        ...(c.type==='fuke' ? [el('div',{class:'red',style:'text-decoration:underline'},(c.office||'')+' 御中'), el('div',{class:'red'},'風景印押印依頼在中')]
+          : [el('div',{},c.office||''), el('div',{class:'red'},(c.unit||'「'+(c.sname||'')+'」記念押印担当')+' 様')]))); return; }
+    const nm=g.names.map(s=>s.replace(/戳$/,'')).join('、');
+    sheet.append(el('div',{class:'lab'},
+      el('div',{},c.line1?`(${c.line1})`:''), el('div',{},[c.zip,c.addr].filter(Boolean).join(' ')),
+      el('div',{},[c.office,(c.unit||'')+(c.office||c.unit?(TYPES[c.type]||TYPES.tw).unitSuffix||'':'')].filter(Boolean).join('　')),
+      el('div',{class:'l4'},nm?`(索${nm}戳)`:''))); });
+  fitZoom();
+}
+function fitZoom(){ const w=$('previewCol').clientWidth-24, px=210*96/25.4; document.documentElement.style.setProperty('--z',Math.max(.25,Math.min(1,w/px)).toFixed(3)); }
+addEventListener('resize',fitZoom);
+
+// ---------- warnings & print ----------
+function problems(){
+  const out=[], mode=document.body.dataset.print;
+  if(mode==='note') return notes.items.length ? out : ['便條紙模擬圖還沒放圖'];
+  if(!sender.name.trim()) out.push('寄件人姓名空白');
+  if(!sender.addr.trim()) out.push('寄件人地址空白');
+  if(draft.cols.some(isJP) && !(sender.roman||'').trim()) out.push('寄件人英文姓名空白（日本信的連絡先會用到）');
+  draft.cols.forEach((c,i)=>{ const pre=draft.cols.length>1?`第 ${i+1} 欄：`:'';
+    if(!c.mark) out.push(pre+'還沒選郵戳（戳圖）');
+    if(!(c.sname||'').trim() && c.type!=='fuke') out.push(pre+(c.type==='kogata'?'小型印名稱空白':'戳名空白'));
+    if(!c.addr.trim()||!c.office.trim()) out.push(pre+'收件郵局或地址空白');
+    if(isJP(c)){ if(!c.sims.length && !(c.pos||[]).length) out.push(pre+'還沒放模擬片或押印方位');
+      (c.pos||[]).forEach(r=>{ if(!(parseInt(r.n)>0)) out.push(pre+'「切手の'+r.p+'」枚數空白'); }); }
+    else if(!c.sims.length) out.push(pre+'還沒放模擬片');
+    c.sims.forEach((s,j)=>{ if(!(parseInt(s.count)>0)) out.push(pre+`第 ${j+1} 張模擬片的張數空白`); });
+  });
+  return out;
+}
+function checkWarn(show){ const w=$('warn'), p=problems();
+  if(!p.length){ w.hidden=true; $('btnPrint').textContent='列印'; delete $('btnPrint').dataset.armed; return p; }
+  if(show||!w.hidden){ w.hidden=false; w.textContent=''; w.append(el('strong',{},'還有這些沒填：'), el('ul',{},...p.map(x=>el('li',{},x)))); }
+  return p; }
+function setPrint(v){ document.body.dataset.print=v; checkWarn(); document.querySelectorAll('[data-p]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.p===v))); ls.set(K.print,v); }
+document.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>setPrint(b.dataset.p));
+$('btnPrint').onclick=()=>{ const b=$('btnPrint'), p=checkWarn(true);
+  if(p.length && !b.dataset.armed){ b.dataset.armed='1'; b.textContent='仍要列印'; toast('有欄位還沒填，再按一次就照樣列印'); return; }
+  rememberOffices(); try{ window.print(); }catch{ toast('請用瀏覽器選單的「列印」'); } };
+function rememberOffices(){
+  for(const c of draft.cols){ if(!c.office||!c.addr) continue; const i=offices.findIndex(o=>o.office===c.office&&(c.type==='kogata'||o.unit===c.unit));
+    const o={line1:c.line1,zip:c.zip,addr:c.addr,office:c.office,unit:c.type==='kogata'?'':c.unit,...(isJP(c)?{jp:true}:{})}; if(i>=0) offices[i]=o; else offices.unshift(o); }
+  offices=offices.slice(0,40); ls.set(K.offices,offices);
+}
+addEventListener('beforeprint',rememberOffices);
+$('btnReset').onclick=()=>{ if(!confirm('清空所有欄位？（寄件人和儲存的模擬會保留）')) return; draft={layout:'pair',cols:[newCol()],tile:draft.tile}; save(); renderAll(); };
+
+
+// ---------- sticky-note sized pictures ----------
+let notes={w:83,h:55,lock:true,items:[]};
+const NPRESET={'10':[83,55],'8':[97,65]};
+function saveNotes(){ saveStore(K.notes,notes).then(ok=>{ if(!ok) toast('瀏覽器空間不足，便條紙圖沒有存到'); }); }
+const noteSrc = it => it.sim ? simById(it.sim) : it;
+function noteGrid(){ // landscape cells, as many as fit inside 8 mm page margins
+  const cw=Math.max(notes.w,notes.h), ch=Math.min(notes.w,notes.h); return {cw, ch, cols:Math.max(1,Math.floor(194/cw)), rows:Math.max(1,Math.floor(281/ch))}; }
+function renderNoteForm(){
+  $('nW').value=notes.w; $('nH').value=notes.h; $('nLock').checked=notes.lock!==false;
+  const pk=Object.keys(NPRESET).find(k=>NPRESET[k][0]===notes.w&&NPRESET[k][1]===notes.h)||'c';
+  document.querySelectorAll('[data-np]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.np===pk))); const G=noteGrid(); $('nPer').textContent=`一張 A4 放 ${G.cols*G.rows} 格`;
+  const box=$('noteList'); box.textContent='';
+  notes.items.forEach((it,j)=>{ const src=noteSrc(it); if(!src) return;
+    const cp=el('input',{type:'number',min:'1',max:'50',value:it.copies||1,'aria-label':'份數'});
+    cp.oninput=()=>{ it.copies=Math.max(1,parseInt(cp.value)||1); saveNotes(); renderNotes(); };
+    box.append(el('div',{class:'nrow'},el('img',{src:src.img,alt:''}),el('span',{class:'hint',style:'margin:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap'},src.name||'上傳的圖'),
+      el('div',{class:'row',style:'gap:4px;flex-wrap:nowrap'},cp,el('span',{},'份')),
+      el('button',{class:'btn danger',type:'button','aria-label':'移除',onclick:()=>{ notes.items.splice(j,1); saveNotes(); renderNoteForm(); renderNotes(); }},'✕'))); });
+  const add=$('noteAdd'); add.textContent=''; add.append(el('option',{value:''},sims.length?'＋ 加入儲存的模擬…':'（還沒有儲存的模擬）')); add.disabled=!sims.length;
+  sims.forEach(s=>add.append(el('option',{value:s.id},s.name+' · '+(s.t||'').slice(0,10))));
+}
+$('noteAdd').onchange=()=>{ const s=simById($('noteAdd').value); if(!s) return; notes.items.push({sim:s.id,copies:1}); saveNotes(); renderNoteForm(); renderNotes(); };
+$('noteUp').onclick=()=>$('fileMulti').click();
+$('fileMulti').onchange=e=>{ const fs=[...e.target.files]; e.target.value='';
+  fs.forEach((f,k)=>loadFile(f,r=>{ notes.items.push({img:r.url,w:r.w,h:r.h,name:f.name,copies:1}); saveNotes(); renderNoteForm(); renderNotes(); })); };
+// one size for every tile; with 等比例 the other side follows so pictures never stretch
+for(const id of ['nW','nH']) $(id).onchange=()=>{ const v=Math.max(30,Math.min(190,parseFloat($(id).value)||0)); if(!v) return;
+  const r=notes.w/notes.h; if(id==='nW'){ notes.w=v; if(notes.lock!==false) notes.h=Math.round(v/r); } else { notes.h=v; if(notes.lock!==false) notes.w=Math.round(v*r); }
+  saveNotes(); renderNoteForm(); renderNotes(); };
+$('nLock').onchange=()=>{ notes.lock=$('nLock').checked; saveNotes(); };
+document.querySelectorAll('[data-np]').forEach(b=>b.onclick=()=>{ const p=NPRESET[b.dataset.np];
+  if(p){ notes.w=p[0]; notes.h=p[1]; saveNotes(); renderNoteForm(); renderNotes(); } else { document.querySelectorAll('[data-np]').forEach(x=>x.setAttribute('aria-pressed',String(x===b))); $('nW').focus(); } });
+function renderNotes(){
+  const B=$('notes'); B.textContent=''; const G=noteGrid(), per=G.cols*G.rows, list=[];
+  notes.items.forEach(it=>{ const src=noteSrc(it); if(src) for(let k=0;k<(it.copies||1);k++) list.push(src); });
+  for(let p=0;p<Math.max(1,Math.ceil(list.length/per));p++){
+    const sh=el('div',{class:'sheet notes',style:`grid-template-columns:repeat(${G.cols},${G.cw}mm);grid-template-rows:repeat(${G.rows},${G.ch}mm)`});
+    for(let k=0;k<per;k++){ const src=list[p*per+k];
+      if(!src){ sh.append(el('div',{class:'ncell empty'})); continue; }
+      const a=(src.w&&src.h)?src.w/src.h:1.48, rot=a<1, ea=rot?1/a:a; // displayed aspect after turning portrait pictures sideways
+      let w=G.cw, h=w/ea; if(h>G.ch){ h=G.ch; w=h*ea; }
+      const iw=rot?h:w, ih=rot?w:h;
+      sh.append(el('div',{class:'ncell'},el('img',{src:src.img,alt:'',style:`width:${iw}mm;height:${ih}mm;transform:translate(-50%,-50%)${rot?' rotate(-90deg)':''}`}))); }
+    B.append(el('div',{class:'sw'},sh)); }
+}
+
+// ---------- PDF (phones block window.print inside the artifact frame, so build the PDF in the page) ----------
+let libsP=null;
+function loadScript(src){ return new Promise((res,rej)=>{ const sc=document.createElement('script'); sc.src=src; sc.onload=res; sc.onerror=rej; document.head.append(sc); }); }
+function loadLibs(){ return libsP||(libsP=Promise.all([loadScript('https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js'),loadScript('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js')]).catch(e=>{ libsP=null; throw e; })); }
+function loadImgEl(src){ return new Promise((res,rej)=>{ const i=new Image(); i.onload=()=>res(i); i.onerror=rej; i.src=src; }); }
+async function toJpeg(src, rotate){ const im=await loadImgEl(src), w=im.naturalWidth, h=im.naturalHeight, c=document.createElement('canvas');
+  c.width=rotate?h:w; c.height=rotate?w:h; const g=c.getContext('2d'); g.fillStyle='#fff'; g.fillRect(0,0,c.width,c.height);
+  if(rotate){ g.translate(0,c.height); g.rotate(-Math.PI/2); } g.drawImage(im,0,0); return c.toDataURL('image/jpeg',0.92); }
+async function makePdf(){
+  await loadLibs(); try{ await document.fonts.ready; }catch{}
+  const mode=document.body.dataset.print, pdf=new window.jspdf.jsPDF({unit:'mm',format:'a4',compress:true}); let first=true;
+  const newPage=()=>{ if(!first) pdf.addPage('a4'); first=false; };
+  const raster=async sheet=>{ const c=sheet.cloneNode(true); c.style.transform='none'; c.style.boxShadow='none'; c.style.filter='none'; $('pdfStage').append(c);
+    try{ const cv=await html2canvas(c,{scale:2.5,backgroundColor:'#ffffff',logging:false,useCORS:true}); newPage(); pdf.addImage(cv.toDataURL('image/jpeg',0.9),'JPEG',0,0,210,297); }
+    finally{ c.remove(); } };
+  if(mode==='letter'||mode==='all') for(const sh of $('letters').querySelectorAll('.sheet')) await raster(sh);
+  if(mode==='note'||mode==='all'){ // sticky-note pages drawn straight into the PDF: full image quality, exact mm
+    const G=noteGrid(), per=G.cols*G.rows, list=[]; notes.items.forEach(it=>{ const src=noteSrc(it); if(src) for(let k=0;k<(it.copies||1);k++) list.push(src); });
+    const x0=(210-G.cols*G.cw)/2, y0=(297-G.rows*G.ch)/2;
+    for(let p=0;p*per<list.length;p++){ newPage(); pdf.setLineDashPattern([1.2,1],0); pdf.setDrawColor(130); pdf.setLineWidth(.2);
+      for(let k=0;k<per&&p*per+k<list.length;k++){ const src=list[p*per+k], cx=x0+(k%G.cols)*G.cw, cy=y0+Math.floor(k/G.cols)*G.ch;
+        const a=(src.w&&src.h)?src.w/src.h:1.48, rot=a<1, ea=rot?1/a:a; let w=G.cw, h=w/ea; if(h>G.ch){ h=G.ch; w=h*ea; }
+        pdf.addImage(await toJpeg(src.img,rot),'JPEG',cx+(G.cw-w)/2,cy+(G.ch-h)/2,w,h); pdf.rect(cx,cy,G.cw,G.ch); } } }
+  if(mode==='label'||mode==='all') for(const sh of $('labels').querySelectorAll('.sheet')) await raster(sh);
+  if(first) throw new Error('empty');
+  return pdf.output('blob');
+}
+async function deliverPdf(blob, name){
+  if(window.claude&&window.claude.use){ // inside claude.ai: downloads only work for signed-in members of the owner's organization
+    try{ const d=await window.claude.use('downloads'); await d.save({filename:name,data:blob}); toast('PDF 已下載'); return; }
+    catch(err){ if(err&&err.code==='declined') return;
+      const box=$('pdfLink'); box.hidden=false; box.textContent='這個網址不開放下載檔案，PDF 存不了。手機請按「存成圖片」，電腦請按「列印」（印表機選「另存為 PDF」也可以存成 PDF）。'; return; } }
+  const file=new File([blob],name,{type:'application/pdf'});
+  if(navigator.canShare&&navigator.canShare({files:[file]})){ try{ await navigator.share({files:[file],title:name}); return; }catch(e){ if(e&&e.name==='AbortError') return; } }
+  const u=URL.createObjectURL(blob), a=el('a',{href:u,download:name,target:'_blank',rel:'noopener'}); document.body.append(a); a.click(); a.remove();
+  const box=$('pdfLink'); box.hidden=false; box.textContent=''; box.append('PDF 做好了。如果沒有自動下載，請改按「存成圖片」，或點：', el('a',{href:u,download:name,target:'_blank',rel:'noopener'},name));
+}
+$('btnPdf').onclick=async()=>{ const b=$('btnPdf'), p=checkWarn(true);
+  if(p.length && !b.dataset.armed){ b.dataset.armed='1'; b.textContent='仍要下載 PDF'; toast('有欄位還沒填，再按一次就照樣做 PDF'); return; }
+  delete b.dataset.armed; b.disabled=true; b.textContent='製作中…'; rememberOffices();
+  try{ const blob=await makePdf(); const names={letter:'索戳信',label:'地址標籤',note:'便條紙模擬圖',all:'索戳信全部'};
+    await deliverPdf(blob,(names[document.body.dataset.print]||'索戳信')+'_'+new Date().toISOString().slice(0,10)+'.pdf'); }
+  catch(e){ toast(e&&e.message==='empty'?'沒有可以印的內容':'PDF 製作失敗，請確認網路連線後再試一次'); }
+  finally{ b.disabled=false; b.textContent='下載 PDF'; } };
+
+// ---------- page images: works for everyone (downloads from the artifact are limited to signed-in members) ----------
+async function rasterSheet(sheet, scale){ const c=sheet.cloneNode(true); c.style.transform='none'; c.style.boxShadow='none'; c.style.filter='none'; $('pdfStage').append(c);
+  try{ return await html2canvas(c,{scale,backgroundColor:'#ffffff',logging:false,useCORS:true}); } finally{ c.remove(); } }
+async function noteCanvases(pxmm){
+  const G=noteGrid(), per=G.cols*G.rows, list=[], out=[]; notes.items.forEach(it=>{ const src=noteSrc(it); if(src) for(let k=0;k<(it.copies||1);k++) list.push(src); });
+  const x0=(210-G.cols*G.cw)/2, y0=(297-G.rows*G.ch)/2;
+  for(let p=0;p*per<list.length;p++){ const c=document.createElement('canvas'); c.width=Math.round(210*pxmm); c.height=Math.round(297*pxmm);
+    const g=c.getContext('2d'); g.fillStyle='#fff'; g.fillRect(0,0,c.width,c.height);
+    for(let k=0;k<per&&p*per+k<list.length;k++){ const src=list[p*per+k], cx=x0+(k%G.cols)*G.cw, cy=y0+Math.floor(k/G.cols)*G.ch;
+      const a=(src.w&&src.h)?src.w/src.h:1.48, rot=a<1, ea=rot?1/a:a; let w=G.cw, h=w/ea; if(h>G.ch){ h=G.ch; w=h*ea; }
+      const im=await loadImgEl(src.img); g.save(); g.translate((cx+G.cw/2)*pxmm,(cy+G.ch/2)*pxmm);
+      if(rot){ g.rotate(-Math.PI/2); g.drawImage(im,-h/2*pxmm,-w/2*pxmm,h*pxmm,w*pxmm); } else g.drawImage(im,-w/2*pxmm,-h/2*pxmm,w*pxmm,h*pxmm);
+      g.restore(); g.setLineDash([1.2*pxmm,1*pxmm]); g.strokeStyle='#888'; g.lineWidth=.2*pxmm; g.strokeRect(cx*pxmm,cy*pxmm,G.cw*pxmm,G.ch*pxmm); }
+    out.push(c); }
+  return out; }
+$('btnImg').onclick=async()=>{ const b=$('btnImg'), p=checkWarn(true);
+  if(p.length && !b.dataset.armed){ b.dataset.armed='1'; b.textContent='仍要存成圖片'; toast('有欄位還沒填，再按一次就照樣做'); return; }
+  delete b.dataset.armed; b.disabled=true; b.textContent='製作中…'; rememberOffices();
+  try{ await loadLibs(); try{ await document.fonts.ready; }catch{}
+    const mode=document.body.dataset.print, cvs=[];
+    if(mode==='letter'||mode==='all') for(const sh of $('letters').querySelectorAll('.sheet')) cvs.push(await rasterSheet(sh,2.5));
+    if(mode==='note'||mode==='all') cvs.push(...await noteCanvases(12));
+    if(mode==='label'||mode==='all') for(const sh of $('labels').querySelectorAll('.sheet')) cvs.push(await rasterSheet(sh,2.5));
+    if(!cvs.length){ toast('沒有可以印的內容'); return; }
+    const L=$('imgList'); L.textContent='';
+    cvs.forEach((c,i)=>L.append(el('p',{style:'margin:14px 0 4px;font-size:13px'},`第 ${i+1} 頁／共 ${cvs.length} 頁`), el('img',{src:c.toDataURL('image/jpeg',0.9),alt:`第 ${i+1} 頁`,style:'width:100%;display:block;background:#fff;border-radius:4px'})));
+    $('imgView').hidden=false; document.documentElement.style.overflow='hidden'; }
+  catch(e){ toast('圖片製作失敗，請確認網路連線後再試一次'); }
+  finally{ b.disabled=false; b.textContent='存成圖片'; } };
+$('imgClose').onclick=()=>{ $('imgView').hidden=true; $('imgList').textContent=''; document.documentElement.style.overflow=''; };
+$('btnBW').onclick=()=>{ const on=$('previewCol').classList.toggle('bw'); $('btnBW').setAttribute('aria-pressed',String(on)); };
+function renderTile(){ $('tW').value=draft.tile.w; $('tH').value=draft.tile.h; $('tLock').checked=draft.tile.lock!==false; }
+for(const id of ['tW','tH']) $(id).onchange=()=>{ const T=draft.tile, v=Math.max(30,Math.min(180,parseFloat($(id).value)||0)); if(!v) return; const r=T.w/T.h;
+  if(id==='tW'){ T.w=v; if(T.lock!==false) T.h=Math.round(v/r); } else { T.h=v; if(T.lock!==false) T.w=Math.round(v*r); } save(); renderTile(); renderPreview(); };
+$('tLock').onchange=()=>{ draft.tile.lock=$('tLock').checked; save(); };
+$('tNote').onclick=()=>{ draft.tile.w=83; draft.tile.h=55; save(); renderTile(); renderPreview(); };
+function renderAll(){ renderTile(); renderGallery(); renderCols(); renderMore(); renderPreview(); renderNoteForm(); renderNotes(); checkWarn(); }
+// other tab (the simulator) saved a new simulation
+async function reloadSims(){ sims=await loadStore(K.sims,[]); lmarks=await loadStore(K.marks,{}); renderAll(); }
+if(bc) bc.onmessage=e=>{ if(e.data==='sims') reloadSims(); };
+addEventListener('storage',e=>{ if(e.key===K.sims||e.key===K.marks) reloadSims(); }); // an older simulator tab still writing to localStorage
+document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='visible') reloadSims(); });
+
+// ---------- sender as a text code (copy to notes, paste back; works where file downloads are blocked) ----------
+function sxEncode(){ const j=JSON.stringify({s:sender,o:offices}); return 'MAXICARD1:'+btoa(unescape(encodeURIComponent(j))); }
+$('sxCopy').onclick=async()=>{ const code=sxEncode(), t=$('sxText'); t.value=code;
+  try{ await navigator.clipboard.writeText(code); toast('已複製，貼到備忘錄存起來'); }
+  catch{ t.focus(); t.select(); toast('請長按框裡的文字全選、複製'); } };
+$('sxIn').onclick=()=>{ const raw=($('sxText').value||'').trim(), m=raw.match(/MAXICARD1:([A-Za-z0-9+/=\s]+)/);
+  try{ if(!m) throw 0; const d=JSON.parse(decodeURIComponent(escape(atob(m[1].replace(/\s+/g,'')))));
+    if(d.s) sender=Object.assign({name:'',zip:'',addr:'',phone:'',roman:''},d.s);
+    if(Array.isArray(d.o)){ offices=mergeData(d.o,offices).slice(0,40); ls.set(K.offices,offices); }
+    ls.set(K.sender,sender); bindSender(); save(); renderAll(); toast('已匯入寄件人資料'); }
+  catch{ toast('看不懂這段資料碼，請確認是整段複製的'); } };
+
+// ---------- backup / restore (a file on the user's device, in case browser data is cleared) ----------
+async function saveBlob(name, blob){
+  try{ if(window.claude&&window.claude.use){ const d=await window.claude.use('downloads'); await d.save({filename:name,data:blob}); return; } }catch(err){ if(err&&err.code==='declined') return; }
+  const u=URL.createObjectURL(blob), a=el('a',{href:u,download:name}); document.body.append(a); a.click(); setTimeout(()=>{ a.remove(); URL.revokeObjectURL(u); },4000); }
+$('btnBackup').onclick=async()=>{
+  const data={app:'maxicard',v:1,t:new Date().toISOString(),sims:await loadStore(K.sims,[]),letterMarks:await loadStore(K.marks,{}),notes:await loadStore(K.notes,null),draft:await loadStore(K.draft,null),sender,offices};
+  await saveBlob('maxicard-backup-'+data.t.slice(0,10)+'.json', new Blob([JSON.stringify(data)],{type:'application/json'})); toast('已備份 '+data.sims.length+' 張模擬'); };
+$('btnRestore').onclick=()=>$('fileRestore').click();
+$('fileRestore').onchange=async e=>{ const f=e.target.files[0]; e.target.value=''; if(!f) return;
+  try{ const d=JSON.parse(await f.text()); if(d.app!=='maxicard') throw 0;
+    sims=mergeData(await loadStore(K.sims,[]), d.sims||[]); lmarks=mergeData(await loadStore(K.marks,{}), d.letterMarks||{});
+    await saveStore(K.sims,sims); await saveStore(K.marks,lmarks);
+    if(d.offices) { offices=mergeData(offices,d.offices); ls.set(K.offices,offices); }
+    if(d.sender && !sender.name){ sender=Object.assign(sender,d.sender); bindSender(); }
+    if(d.notes && !notes.items.length){ notes=d.notes; saveNotes(); }
+    bc&&bc.postMessage('sims'); renderAll(); toast('已還原，共 '+sims.length+' 張模擬'); }
+  catch{ toast('這不是模擬台的備份檔'); } };
+
+bindSender(); setPrint(ls.get(K.print,'letter')); renderAll();
+(async()=>{ sims=await loadStore(K.sims,[]); lmarks=await loadStore(K.marks,{}); const d=await loadStore(K.draft,null); if(d){ draft=d; fixDraft(); }
+  const nt=await loadStore(K.notes,null); if(nt) notes=Object.assign(notes,nt); renderAll(); if(draft.cols.some(isJP)) loadJP(); })();
+if(document.fonts&&document.fonts.ready) document.fonts.ready.then(()=>renderPreview());
+fetch('tw/marks.json').then(r=>r.json()).then(m=>{ catalogMarks=m.filter(x=>x.type==='mark').sort((a,b)=>b.start.localeCompare(a.start)); renderCols(); }).catch(()=>{});
+})();
+</script>
+</body></html>

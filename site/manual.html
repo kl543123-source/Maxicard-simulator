@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="zh-Hant"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>極限片模擬台 操作手冊</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&display=swap">
+<style>
+@page{size:A4;margin:14mm 15mm 14mm}
+:root{--ink:#1d2422;--muted:#5d6865;--line:#d6ddda;--accent:#2c56a8;--soft:#e3ebf8;--red:#e0322c;--mat:#1f4a40}
+*{box-sizing:border-box}
+body{margin:0;font-family:"Noto Sans TC",sans-serif;color:var(--ink);font-size:10.3pt;line-height:1.65}
+h1{font-size:22pt;margin:0;letter-spacing:.04em}
+h2{font-size:14pt;margin:0 0 6px;padding-left:10px;border-left:5px solid var(--accent);break-after:avoid}
+p{margin:0 0 6px}
+a{color:var(--accent)}
+.cover{background:var(--mat);color:#fff;border-radius:10px;padding:16px 20px;margin-bottom:14px}
+.cover p{color:#cfe3dc;margin:4px 0 0}
+.cover .url{display:inline-block;margin-top:8px;background:#fff;color:var(--mat);border-radius:6px;padding:2px 10px;font-weight:500;font-size:9.5pt}
+section{margin-bottom:14px}
+ul{margin:0;padding-left:18px}
+li{margin:2px 0}
+.steps{counter-reset:s;list-style:none;padding:0;margin:0}
+.steps li{counter-increment:s;position:relative;padding-left:30px;margin:6px 0;break-inside:avoid}
+.steps li::before{content:counter(s);position:absolute;left:0;top:1px;width:22px;height:22px;border-radius:50%;background:var(--accent);color:#fff;font-weight:700;font-size:10pt;text-align:center;line-height:22px}
+b{font-weight:700}
+figure{margin:8px 0;break-inside:avoid}
+figure img{display:block;width:100%;border:1px solid var(--line);border-radius:8px}
+.legend{display:flex;flex-wrap:wrap;gap:4px 12px;margin-top:6px;font-size:9.5pt}
+.legend span{white-space:nowrap}
+.legend i{font-style:normal;display:inline-block;min-width:17px;height:17px;padding:0 4px;border-radius:9px;background:var(--red);color:#fff;font-weight:700;font-size:8.5pt;text-align:center;line-height:17px;margin-right:4px}
+.side{display:grid;grid-template-columns:62mm 1fr;gap:14px;align-items:start;break-inside:avoid}
+.side.narrow{grid-template-columns:52mm 1fr}
+.side figure{margin:0}
+.side .legend{flex-direction:column;gap:5px;font-size:10pt}
+table{border-collapse:collapse;width:100%;font-size:9.5pt;margin:4px 0 8px}
+th,td{border:1px solid var(--line);padding:4px 7px;text-align:left}
+th{background:#f1f4f3;font-weight:500}
+.tip{background:var(--soft);border-radius:8px;padding:8px 12px;font-size:9.5pt}
+.faq dt{font-weight:700;margin-top:7px}
+.faq dd{margin:1px 0 0}
+.note{font-size:8.5pt;color:var(--muted);border-top:1px solid var(--line);padding-top:6px;margin-top:10px}
+.pb{break-before:page}
+
+html{color-scheme:light}
+body{background:#eef1ef}
+.wrap{max-width:820px;margin:0 auto;padding:16px;background:#fff}
+.top{display:flex;justify-content:space-between;align-items:center;gap:8px;max-width:820px;margin:0 auto;padding:10px 16px;font-size:10.5pt}
+.top a{color:var(--accent);text-decoration:none;font-weight:500}
+@media screen{.pb{break-before:auto}section{margin-bottom:22px}}
+@media (max-width:640px){.side,.side.narrow{grid-template-columns:1fr}.side figure{max-width:340px}h1{font-size:18pt}body{font-size:11pt}}
+@media print{body{background:#fff}.top{display:none}.wrap{padding:0;max-width:none}}
+</style></head><body>
+<div class="top"><strong>極限片模擬台</strong><span style="color:#5d6865">可列印或存成 PDF</span></div>
+<div class="wrap">
+
+<div class="cover">
+  <h1>極限片模擬台 操作手冊</h1>
+  <p>寄出前，先把郵票和郵戳擺到明信片上看效果，滿意了再去買票、蓋戳。</p>
+  <span class="url">claude.ai/artifact/CA7wZdMzPNnNJqKfamRrQx</span>
+</div>
+
+<section>
+  <ul>
+    <li>不用登入，打開就能用，電腦和手機都可以。</li>
+    <li>內建中華郵政（2021 年 12 月起的郵票、近期臨局與紀念戳）和日本郵便（2025 年起的特殊切手、收件中的小型印、部分風景印），資料每月 1 日更新。</li>
+    <li>每個項目都附「原始頁面」連結，發行日、尺寸請以官方頁面為準。</li>
+  </ul>
+</section>
+
+<section>
+  <h2>基本流程</h2>
+  <figure>
+    <img src="manual/1-overview.jpg" loading="lazy" alt="主畫面">
+    <div class="legend">
+      <span><i>1</i>上傳明信片</span><span><i>2</i>明信片尺寸</span><span><i>3</i>台灣｜日本</span><span><i>4</i>郵票｜郵戳</span>
+      <span><i>5</i>圖庫，點一下就放上去</span><span><i>6</i>調整選取的物件</span><span><i>7</i>清空</span><span><i>8</i>下載 PNG</span>
+    </div>
+  </figure>
+  <ol class="steps">
+    <li><b>上傳明信片</b>：按「上傳明信片」選一張 JPG 或 PNG。網頁一開始是空白的。</li>
+    <li><b>設定尺寸</b>：選預設值（台灣 148×100、日本小型 140×90、4×6 吋、A6、5×7 吋）或「自訂」80–250 mm，再選橫式或直式。照片比例不合時可按「依照片比例調整」。</li>
+    <li><b>挑郵票和郵戳</b>：切「台灣｜日本」、「郵票｜郵戳」、年份，或用搜尋框。點一下就以實際毫米放上明信片。也可用「用自己的圖」上傳。</li>
+    <li><b>調整位置</b>：拖曳移動，拉上方圓點旋轉，拉右下角縮放；手機可雙指旋轉縮放。郵戳永遠在郵票上層。</li>
+    <li><b>下載</b>：按「下載 PNG」，圖上會有「模擬圖 Simulation」浮水印。</li>
+  </ol>
+</section>
+
+<section class="pb">
+  <h2>調整郵票郵戳</h2>
+  <div class="side">
+    <figure><img src="manual/2-inspector.jpg" loading="lazy" alt="選取的物件面板"></figure>
+    <div>
+      <p>在明信片上點一枚郵票或郵戳，右側就會出現這個面板。</p>
+      <div class="legend">
+        <span><i>1</i>直接輸入寬、高 mm（可鎖定比例）</span>
+        <span><i>2</i>旋轉角度</span>
+        <span><i>3</i>濃淡，郵戳蓋淡一點更像真的</span>
+        <span><i>4</i>郵戳墨色</span>
+        <span><i>5</i>色彩相乘，像真的蓋在上面</span>
+        <span><i>6</i>小全張放上去後也能再裁單枚</span>
+      </div>
+      <p class="tip" style="margin-top:10px">想重來就按「清空郵票郵戳」，再按一次確認。電腦上可用方向鍵微調 0.5 mm，Delete 刪除。</p>
+    </div>
+  </div>
+</section>
+
+<section>
+  <h2>小全張裁切單枚</h2>
+  <p>小全張和日本的整張特殊切手，點一下會打開全螢幕的「裁切單枚」視窗，框出你要的那一枚。</p>
+  <figure>
+    <img src="manual/3-crop.jpg" loading="lazy" alt="裁切單枚視窗">
+    <div class="legend">
+      <span><i>1</i>方形｜圓形</span><span><i>2</i>官方單枚尺寸，選好後點那一枚</span><span><i>3</i>轉向</span><span><i>4</i>放大</span>
+      <span><i>5</i>微調 0.5 mm</span><span><i>6</i>存成單枚</span><span><i>7</i>加入明信片</span>
+    </div>
+  </figure>
+  <p>尺寸不對就選「自訂」自己輸入。勾著「存成單枚」按「加入」，這一枚會存在該小全張下方，下次直接點就好。</p>
+</section>
+
+<section class="pb">
+  <h2>裁好的單枚</h2>
+  <div class="side">
+    <figure><img src="manual/4-list.jpg" loading="lazy" alt="小全張下方的單枚"></figure>
+    <div>
+      <p>小全張下方會看到兩種單枚：</p>
+      <table>
+        <tr><th>名稱</th><th>誰看得到</th><th>不要時</th></tr>
+        <tr><td>裁好的單枚<br><small>網站管理者裁的</small></td><td>所有人</td><td>按「隱藏」，只影響你自己</td></tr>
+        <tr><td>我裁的單枚<br><small>你自己裁的</small></td><td>只有你這台裝置</td><td>按「刪除」</td></tr>
+      </table>
+      <p>台灣小全張下也有系統自動切好的單枚，位置可能略有偏差，不滿意就自己裁。</p>
+    </div>
+  </div>
+</section>
+
+<section>
+  <h2>手機小技巧與常見問題</h2>
+  <div class="side narrow">
+    <figure><img src="manual/5-phone.jpg" loading="lazy" alt="手機畫面"></figure>
+    <dl class="faq" style="margin:0">
+      <dt>手機怎麼轉、怎麼縮？</dt><dd>先點一下郵票或郵戳，拉上方藍點旋轉、右下藍點縮放，或用兩根手指。點空白處拖曳可移動明信片背景。</dd>
+      <dt>尺寸準嗎？</dt><dd>郵票用官方票幅；台灣郵戳用戳圖上寫的尺寸；日本小型印先用直徑 32 mm、風景印 36 mm，標「尺寸估計」的請依實物調整。</dd>
+      <dt>我裁的單枚不見了？</dt><dd>它只存在這台裝置的瀏覽器，換手機、換瀏覽器、無痕視窗或清除網站資料都會看不到。</dd>
+      <dt>找不到某張郵票或郵戳？</dt><dd>台灣臨局戳只收近一個月和已公告的；日本小型印過了郵寄截止日就拿掉。沒有的可用「用自己的圖」上傳。</dd>
+      <dt>郵戳有白底？</dt><dd>勾「郵戳去白底」或「色彩相乘」。</dd>
+      <dt>下載的圖可以拿去印嗎？</dt><dd>不行。只供個人預覽構圖，請勿印製、販售或商用。</dd>
+    </dl>
+  </div>
+</section>
+
+<p class="note">本工具僅供個人模擬極限片構圖之非營利用途。郵票、郵戳圖案著作權屬中華郵政股份有限公司、日本郵便株式會社及各原權利人所有，請勿用於商業用途、印製或重製販售。</p>
+</div>
+</body></html>
