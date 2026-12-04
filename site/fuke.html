@@ -56,7 +56,7 @@ a.back{color:var(--accent);font-size:13px}
 <div class="wrap">
   <a class="back" href="./" target="maxicard">← 開模擬台</a>
   <h1>風景印資料庫</h1>
-  <p class="sub">按「加入模擬台」會放進模擬台日本郵戳「風景印」的清單（存在這台裝置的瀏覽器）。資料取自日本郵便網站，只收使用中的風景印（目前試收宮城縣）。可用局名、地名或圖案說明（例如「桜」「城」「鶴」）搜尋。廃止予定的排在最前面。</p>
+  <p class="sub">按「加入模擬台」會放進模擬台日本郵戳「風景印」的清單（存在這台裝置的瀏覽器）。資料取自日本郵便網站，只收使用中的風景印（全國陸續收錄中）。可用局名、地名或圖案說明（例如「桜」「城」「鶴」）搜尋。廃止予定的排在最前面。</p>
   <button class="cal-t" id="calT" type="button" aria-expanded="false">▸ 日本節日提醒</button>
   <div class="cal" id="cal" hidden>
     <p class="m" style="margin:0 0 6px">未來一個月的節日（提早準備郵票、明信片）。點紅色關鍵字會帶入下面的搜尋。</p>
@@ -139,7 +139,7 @@ $('calT').onclick=()=>{ const open=$('cal').hidden; $('cal').hidden=!open; $('ca
 (async()=>{
   initCal(); try{ if(localStorage.getItem('maxicard.calOpen')) $('calT').click(); }catch{}
   IDX=await (await fetch('jp/fuke/index.json')).json();
-  $('pref').innerHTML=(IDX.length>1?'<option value="all">全部已收錄的縣</option>':'')+IDX.map(p=>`<option value="${p.pref_id}">${esc(p.pref)}（${p.count}）</option>`).join('');
+  $('pref').innerHTML=(IDX.length>1?`<option value="all">全國（${IDX.reduce((n,p)=>n+p.count,0)}）</option>`:'')+IDX.map(p=>`<option value="${p.pref_id}">${esc(p.pref)}（${p.count}）</option>`).join('');
   $('pref').onchange=render;let t;$('q').oninput=()=>{clearTimeout(t);t=setTimeout(render,200)};
   $('onlyMine').onchange=render; await loadMy(); render();
 })();
