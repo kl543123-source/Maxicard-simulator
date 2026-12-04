@@ -1,0 +1,58 @@
+name: 爬日本切手資料庫（一次一年，自動接下一年）
+
+on:
+  workflow_dispatch:
+    inputs:
+      pref:
+        description: '年份（空白＝下一個還沒爬的年份）'
+        required: false
+        default: ''
+
+permissions:
+  contents: write
+  actions: write
+
+concurrency:
+  group: kitte-crawl
+  cancel-in-progress: false
+
+jobs:
+  crawl:
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: sudo apt-get install -y -q poppler-utils && pip install pillow numpy
+      - name: 決定要爬哪一年
+        id: pick
+        run: |
+          P="${{ github.event.inputs.pref }}"
+          if [ -z "$P" ]; then
+            P=$(python -c "
+          import json,os
+          f='site/jp/kitte/index.json'
+          done={x['year'] for x in json.load(open(f))} if os.path.exists(f) else set()
+          print(next((str(y) for y in list(range(2024,1996,-1))+[2025,2026,2027] if str(y) not in done),''))")
+          fi
+          echo "pref=$P" >> $GITHUB_OUTPUT
+          echo "TODAY=$(TZ=Asia/Taipei date +%F)" >> $GITHUB_ENV
+      - name: 爬這一年
+        if: steps.pick.outputs.pref != ''
+        run: python scripts/kitte_db/crawl_year.py site ${{ steps.pick.outputs.pref }} 2>crawl.log | tee -a $GITHUB_STEP_SUMMARY
+      - name: 存回 repo 並發布
+        if: steps.pick.outputs.pref != ''
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add site/jp/kitte
+          git commit -m "切手資料庫： ${{ steps.pick.outputs.pref }}" || exit 0
+          for i in 1 2 3; do git pull --rebase -q && git push && break; sleep 5; done
+          gh workflow run deploy.yml --ref main
+      - name: 接著爬下一年
+        if: steps.pick.outputs.pref != '' && github.event.inputs.pref == ''
+        run: gh workflow run kitte-crawl.yml --ref main

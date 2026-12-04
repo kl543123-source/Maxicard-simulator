@@ -133,7 +133,7 @@ header.top p{margin:0;color:var(--muted);font-size:13px}
 <header class="top">
   <h1>極限片模擬台</h1>
   <p>上傳明信片當背景，把郵票和郵戳拖到想要的位置，依實際毫米尺寸預覽，再下載成圖片。</p>
-  <a class="btn" href="fuke.html" target="_blank" rel="noopener" style="margin-left:auto;text-decoration:none">風景印資料庫</a>
+  <a class="btn" href="fuke.html" target="_blank" rel="noopener" style="margin-left:auto;text-decoration:none">切手・風景印資料庫</a>
   <a class="btn" href="letter.html" target="_blank" rel="noopener" style="text-decoration:none">寫索戳信</a>
   <a class="btn" href="manual.html" target="_blank" rel="noopener" style="text-decoration:none">操作手冊</a>
 </header>
@@ -870,12 +870,15 @@ function renderList(){
   const q=$('q').value.trim().toLowerCase(), list=$('list'); list.textContent='';
   if(state.tab==='stamp' && loadingYear){ list.innerHTML='<p class="empty">載入中…</p>'; return; }
   if(!DATA[state.country].ready){ list.innerHTML='<p class="empty">圖庫載入中…</p>'; return; }
-  const rows=catalog.filter(c=>c.type===state.tab).filter(c=>state.tab!=='stamp'||state.year==='all'||c.start.slice(0,4)===state.year)
+  const rows=catalog.filter(c=>c.type===state.tab).filter(c=>state.tab!=='stamp'||(state.year==='mine'?c.mine:(state.year==='all'||c.start.slice(0,4)===state.year)))
     .filter(c=>state.tab!=='mark'||state.sub==='all'||c.cat===state.sub)
     .filter(c=>!q||[c.name,c.variant,c.loc,c.start,c.cat,c.office].join(' ').toLowerCase().includes(q))
     .sort((a,b)=>(a.cat==='風景印')-(b.cat==='風景印') || jpOrder(a,b) || b.start.localeCompare(a.start) || (a.cat===b.cat ? isSheet(b)-isSheet(a) : 0));
   const dbOn = state.country==='jp' && state.tab==='mark' && (state.sub==='風景印'||state.sub==='all') && q;
   let all=rows;
+  if(state.country==='jp' && state.tab==='stamp' && q){ const have=new Set(rows.map(c=>c.id)); const hits=kitteDbSearch(q).filter(c=>!have.has(c.id));
+    if(hits.length) all=rows.concat([{_head:'切手資料庫的搜尋結果（1997 年起，點選會放上明信片並加入「我的切手」）'}],hits.slice(0,80));
+    else if(!KDB.all && !rows.length) all=[{_head:'正在搜尋切手資料庫…'}]; }
   if(dbOn){ const have=new Set(rows.map(c=>c.id)); const hits=fukeDbSearch(q).filter(c=>!have.has(c.id));
     if(hits.length) all=rows.concat([{_head:'風景印資料庫的搜尋結果（點選會放上明信片並加入「我的風景印」）'}],hits.slice(0,80)); }
   if(!all.length){const p=document.createElement('p'); p.className='empty'; p.textContent=dbOn&&FDB.loading?'正在搜尋風景印資料庫…':'找不到符合的項目。'; list.appendChild(p); return;}
@@ -907,7 +910,7 @@ function renderList(){
     else if(c.cat==='風景印' && c.desc){const pl=document.createElement('div'); pl.className='m'; pl.textContent=c.desc; tx.appendChild(pl);}
     const a=document.createElement('a'); a.href=c.src; a.target='_blank'; a.rel='noopener'; a.textContent='原始頁面'; a.onclick=e=>e.stopPropagation(); tx.appendChild(a);
     el.append(th,tx);
-    const go=()=> isSheet(c) ? openCropFromEntry(c) : (c.pref&&c.cat==='風景印' ? addMyFuke(c) : null, addFromCatalog(c));
+    const go=()=>{ if(c.kdb) addMyKitte(c); return isSheet(c) ? openCropFromEntry(c) : (c.pref&&c.cat==='風景印' ? addMyFuke(c) : null, addFromCatalog(c)); };
     el.onclick=go; el.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault(); go();}};
     list.appendChild(el);
     if(isSheet(c)) appendCrops(list,c);
@@ -916,6 +919,26 @@ function renderList(){
 function setTab(t){state.tab=t; $('tabStamp').setAttribute('aria-selected',String(t==='stamp')); $('tabMark').setAttribute('aria-selected',String(t==='mark')); $('years').hidden=t!=='stamp'; renderSubs(); renderList(); if(t==='mark'){ ensureMarks(); ensureExtra(state.sub); }}
 // postmark categories kept in their own file, loaded only when that category (or 全部) is picked
 const EXTRA={jp:{'風景印':'fuke.json'}};
+// 切手資料庫 (jp/kitte/YYYY.json, 1997-): each issue has sheets; placeable ones become catalog entries. Picks kept in IndexedDB 'maxicard.myKitte'.
+function kitteEntries(x){ return (x.sheets||[]).filter(s=>s.mmW).map((s,i,a)=>({id:s.id,type:'stamp',country:'jp',cat:x.cat,name:x.name,start:x.start,src:x.src,kdb:true,
+  variant:s.single?'單枚':(a.length>1?'全張 '+(i+1):'全張'),mmW:s.mmW,mmH:s.mmH,size:s.mmW+' × '+s.mmH+' mm',sizeKnown:true,sheet:!s.single,round:!!s.round,
+  cuts:s.cuts||[],cut:(s.cuts||[]).length?'單枚 '+s.cuts.map(c=>c.round?'直徑'+c.w:c.w+'×'+c.h).join('、')+' mm':'',img:s.img,hi:s.hi,loc:x.desc||'',kw:x.kw||''})); }
+const KDB={all:null,loading:false};
+async function kitteDbLoad(){ if(KDB.all||KDB.loading) return; KDB.loading=true;
+  try{ const idx=await (await fetch('jp/kitte/index.json')).json(); let A=[];
+    for(const e of idx){ const L=await (await fetch(e.file)).json(); for(const x of L) A=A.concat(kitteEntries(x).map(c=>Object.assign(c,{_s:[x.name,x.kw,x.desc].join(' ').toLowerCase()}))); }
+    KDB.all=A; }catch{}
+  KDB.loading=false; if(state.country==='jp'&&state.tab==='stamp') renderList(); }
+function kitteDbSearch(q){ if(!KDB.all){ kitteDbLoad(); return []; } return KDB.all.filter(c=>c._s.includes(q)); }
+async function addMyKitte(c){ const my=await loadStore('maxicard.myKitte',[]); if(my.some(x=>x.id===c.id)) return;
+  const e=Object.assign({},c,{mine:true}); delete e._s; my.push(e); await saveStore('maxicard.myKitte',my);
+  if(!DATA.jp.catalog.some(x=>x.id===c.id)) DATA.jp.catalog.push(e); else DATA.jp.catalog.find(x=>x.id===c.id).mine=true;
+  bc&&bc.postMessage('myKitte'); if(state.country==='jp') renderYears(); }
+async function mergeMyKitte(){ const my=await loadStore('maxicard.myKitte',[]), ids=new Set(my.map(x=>x.id));
+  DATA.jp.catalog=DATA.jp.catalog.filter(x=>!(x.mine&&!ids.has(x.id)));
+  const have=new Set(DATA.jp.catalog.map(x=>x.id)); DATA.jp.catalog.push(...my.filter(x=>!have.has(x.id)).map(x=>Object.assign(x,{mine:true})));
+  if(state.country==='jp'){ catalog=DATA.jp.catalog; if(state.year==='mine'&&!my.length) state.year=DATA.jp.year; renderYears(); renderList(); } }
+if(bc) bc.addEventListener('message',e=>{ if(e.data==='myKitte'&&DATA.jp.ready) mergeMyKitte(); });
 // 風景印資料庫 (jp/fuke/NN.json, one file per prefecture): searched from the 風景印 list; picks are kept in IndexedDB 'maxicard.myFuke'
 const FDB={idx:null,data:{},loading:false};
 async function fukeDbLoad(){ if(FDB.all||FDB.loading) return; FDB.loading=true;
@@ -979,14 +1002,15 @@ async function setCountry(C){
   renderList();
   try{ await initCountry(C); }catch{ $('list').innerHTML='<p class="empty">圖庫載入失敗，請重新整理頁面。</p>'; return; }
   if(state.country!==C) return;
-  state.year=DATA[C].year; renderYears(); updTabs(); renderSubs();
+  state.year=DATA[C].year; if(C==='jp') await mergeMyKitte(); renderYears(); updTabs(); renderSubs();
   await loadYear(state.year); if(state.tab==='mark') ensureMarks(); renderList(); updTabs();
 }
 $('cTw').onclick=()=>setCountry('tw'); $('cJp').onclick=()=>setCountry('jp');
 function renderYears(){
   const box=$('years'); box.textContent=''; const D=DATA[state.country];
-  for(const y of [...D.yearIndex.map(e=>e.year),'all']){
-    const b=document.createElement('button'); b.type='button'; b.textContent=y==='all'?'全部年份':y;
+  const mine=state.country==='jp'&&D.catalog.some(c=>c.mine);
+  for(const y of [...(mine?['mine']:[]),...D.yearIndex.map(e=>e.year),'all']){
+    const b=document.createElement('button'); b.type='button'; b.textContent=y==='all'?'全部年份':y==='mine'?'我的切手':y;
     b.setAttribute('aria-pressed',String(state.year===y));
     b.onclick=async()=>{ state.year=y; D.year=y; renderYears(); await loadYear(y); renderList(); };
     box.appendChild(b);

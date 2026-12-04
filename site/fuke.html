@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>風景印資料庫</title>
+<title>切手・風景印資料庫</title>
 <style>
 :root{--bg:#eef1ef;--panel:#fff;--panel-2:#f5f7f6;--fg:#1d2422;--muted:#5d6865;--line:#d6ddda;--accent:#2c56a8;--accent-soft:#e3ebf8;--warn:#9a5b0b;--warn-soft:#fbf0dc;color-scheme:light}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#141917;--panel:#1c2320;--panel-2:#222b28;--fg:#e4ebe8;--muted:#9aa7a3;--line:#33403c;--accent:#86a9ec;--accent-soft:#22304a;--warn:#f0c27a;--warn-soft:#3a2e1a;color-scheme:dark}}
@@ -49,14 +49,24 @@ a.back{color:var(--accent);font-size:13px}
 .mgrid .ename{display:block;font-size:9.5px;font-weight:400;line-height:1.1;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;padding:0 2px}
 .daybox{margin-top:8px;font-size:13px}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .soon b,:root:not([data-theme="light"]) .kw,:root:not([data-theme="light"]) .mgrid button.ev{color:#ff8a7a;border-color:#ff8a7a}}
+.kind{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--panel);margin-bottom:10px}
+.kind button{font:inherit;border:0;background:none;color:var(--fg);padding:7px 14px;cursor:pointer}
+.kind button[aria-pressed="true"]{background:var(--accent);color:#fff;font-weight:500}
+h2.sec{font-size:15px;margin:14px 0 6px}
+.kcard{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px;display:flex;flex-direction:column;gap:6px}
+.kshs{display:flex;gap:8px;flex-wrap:wrap}
+.ksh{display:flex;flex-direction:column;gap:4px;align-items:flex-start;max-width:150px}
+.ksh img{max-width:150px;max-height:110px;border-radius:4px;background:var(--panel-2)}
+.kdesc{font-size:13px;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;cursor:pointer}
+.kdesc.open{display:block}
 .mine{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--muted)}
 </style>
 </head>
 <body>
 <div class="wrap">
   <a class="back" href="./" target="maxicard">← 開模擬台</a>
-  <h1>風景印資料庫</h1>
-  <p class="sub">按「加入模擬台」會放進模擬台日本郵戳「風景印」的清單（存在這台裝置的瀏覽器）。資料取自日本郵便網站，只收使用中的風景印（全國陸續收錄中）。可用局名、地名或圖案說明（例如「桜」「城」「鶴」）搜尋。廃止予定的排在最前面。</p>
+  <h1>切手・風景印資料庫</h1>
+  <p class="sub">搜尋會同時找切手（1997 年起）和風景印。按「加入模擬台」會放進模擬台的「我的切手」或「風景印」清單（存在這台裝置的瀏覽器）。資料取自日本郵便網站，只收使用中的風景印（全國陸續收錄中）。可用局名、地名或圖案說明（例如「桜」「城」「鶴」）搜尋。廃止予定的排在最前面。</p>
   <button class="cal-t" id="calT" type="button" aria-expanded="false">▸ 日本節日提醒</button>
   <div class="cal" id="cal" hidden>
     <p class="m" style="margin:0 0 6px">未來一個月的節日（提早準備郵票、明信片）。點紅色關鍵字會帶入下面的搜尋。</p>
@@ -65,13 +75,17 @@ a.back{color:var(--accent);font-size:13px}
     <div class="mgrid" id="mgrid"></div>
     <div class="daybox" id="daybox"></div>
   </div>
+  <div class="kind" role="group" aria-label="種類"><button type="button" data-k="all" aria-pressed="true">全部</button><button type="button" data-k="kitte" aria-pressed="false">切手</button><button type="button" data-k="fuke" aria-pressed="false">風景印</button></div>
   <div class="bar">
+    <select id="year" aria-label="發行年份" hidden></select>
     <select id="pref" aria-label="都道府縣"></select>
-    <input id="q" type="search" placeholder="搜尋局名、地址、圖案說明">
-    <label class="mine"><input type="checkbox" id="onlyMine" style="min-width:0;flex:none"> 只看我的風景印</label>
+    <input id="q" type="search" placeholder="搜尋名稱、地名、圖案說明（例：桜）">
+    <label class="mine"><input type="checkbox" id="onlyMine" style="min-width:0;flex:none"> 只看我加入的</label>
   </div>
+  <div id="ksec"><h2 class="sec" id="ktitle">切手</h2><p class="count" id="kcount"></p><div class="grid" id="klist"></div></div>
+  <div id="fsec"><h2 class="sec" id="ftitle">風景印</h2>
   <p class="count" id="count">載入中…</p>
-  <div class="grid" id="list"></div>
+  <div class="grid" id="list"></div></div>
 </div>
 <script>
 const $=id=>document.getElementById(id);
@@ -85,12 +99,39 @@ async function toggle(id,btn){ await loadMy(); const x=CUR.find(y=>y.id===id); i
   if(MY.has(id)) MY.delete(id); else MY.set(id,Object.assign({},x,{loc:x.addr+(x.desc?'｜'+x.desc:'')}));
   try{ await DB.set('maxicard.myFuke',[...MY.values()]); }catch{ alert('瀏覽器不允許儲存，請關閉無痕模式'); return; }
   bc&&bc.postMessage('myFuke'); btn.classList.toggle('on',MY.has(id)); btn.textContent=MY.has(id)?'已加入（再按移除）':'加入模擬台'; }
-if(bc) bc.addEventListener('message',e=>{ if(e.data==='myFuke') loadMy().then(render); });
-let CUR=[];
+if(bc) bc.addEventListener('message',e=>{ if(e.data==='myFuke') loadMy().then(render); if(e.data==='myKitte') loadMyK().then(render); });
+let CUR=[], KIND='all', KIDX=[], KD={}, KCUR=[], MYK=new Map();
+async function loadMyK(){ try{ MYK=new Map(((await DB.get('maxicard.myKitte'))||[]).map(x=>[x.id,x])); }catch{} }
+function kEntry(x,s,i,a){ return {id:s.id,type:'stamp',country:'jp',cat:x.cat,name:x.name,start:x.start,src:x.src,kdb:true,mine:true,
+  variant:s.single?'單枚':(a.length>1?'全張 '+(i+1):'全張'),mmW:s.mmW,mmH:s.mmH,size:s.mmW+' × '+s.mmH+' mm',sizeKnown:true,sheet:!s.single,round:!!s.round,
+  cuts:s.cuts||[],cut:(s.cuts||[]).length?'單枚 '+s.cuts.map(c=>c.round?'直徑'+c.w:c.w+'×'+c.h).join('、')+' mm':'',img:s.img,hi:s.hi,loc:x.desc||'',kw:x.kw||''}; }
+async function ktoggle(issueId,sid,btn){ await loadMyK(); const x=KCUR.find(y=>y.id===issueId); if(!x) return; const i=x.sheets.findIndex(s=>s.id===sid);
+  if(MYK.has(sid)) MYK.delete(sid); else MYK.set(sid,kEntry(x,x.sheets[i],i,x.sheets));
+  try{ await DB.set('maxicard.myKitte',[...MYK.values()]); }catch{ alert('瀏覽器不允許儲存，請關閉無痕模式'); return; }
+  bc&&bc.postMessage('myKitte'); btn.classList.toggle('on',MYK.has(sid)); btn.textContent=MYK.has(sid)?'已加入（再按移除）':'加入模擬台'; }
+async function kload(e){ if(!KD[e.file]) KD[e.file]=await (await fetch(e.file)).json(); return KD[e.file]; }
+async function renderKitte(){
+  const q=$('q').value.trim().toLowerCase(), show=KIND==='kitte'||(KIND==='all'&&q);
+  $('ksec').hidden=!show||!KIDX.length; if($('ksec').hidden) return;
+  const ys=KIND==='kitte'&&!q?KIDX.filter(e=>e.year===$('year').value):KIDX;
+  let L=[]; for(const e of ys) L=L.concat(await kload(e));
+  if(q) L=L.filter(x=>[x.name,x.kw,x.desc].join(' ').toLowerCase().includes(q));
+  if($('onlyMine').checked) L=L.filter(x=>x.sheets.some(s=>MYK.has(s.id)));
+  KCUR=L; $('kcount').textContent=L.length+' 套'+(L.length>120?'（先顯示前 120 套）':'');
+  $('klist').innerHTML=L.slice(0,120).map(x=>`<div class="kcard"><div class="t">${hl(x.name,q)}</div>
+    <div class="m">${esc(x.start)} · ${esc(x.cat)} · <a href="${esc(x.src)}" target="_blank" rel="noopener">原始頁面</a></div>
+    ${x.desc?`<div class="kdesc" title="點一下看全文">${hl(x.desc,q)}</div>`:''}
+    ${x.ref?'<div class="m">這套已在模擬台的日本郵票清單裡（'+esc(x.start.slice(0,4))+' 年）。</div>':''}
+    <div class="kshs">${x.sheets.map(s=>`<div class="ksh"><img loading="lazy" src="${esc(s.img)}" alt="${esc(x.name)}">${s.mmW?`<span class="m">${s.single?'單枚 ':'全張 '}${esc(s.mmW)}×${esc(s.mmH)} mm</span><button class="add${MYK.has(s.id)?' on':''}" type="button" data-i="${esc(x.id)}" data-s="${esc(s.id)}">${MYK.has(s.id)?'已加入（再按移除）':'加入模擬台'}</button>`:'<span class="m">尺寸不明，只能看圖</span>'}</div>`).join('')}</div></div>`).join('');
+  $('klist').querySelectorAll('.add').forEach(b=>b.onclick=()=>ktoggle(b.dataset.i,b.dataset.s,b));
+  $('klist').querySelectorAll('.kdesc').forEach(d=>d.onclick=()=>d.classList.toggle('open')); }
+function setKind(k){ KIND=k; document.querySelectorAll('.kind button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.k===k)));
+  $('year').hidden=k!=='kitte'; $('pref').hidden=k==='kitte'; render(); }
 const esc=s=>String(s||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 function hl(s,q){s=esc(s);if(!q)return s;const k=esc(q).replace(/[.*+?^${}()|[\]\\]/g,'\\$&');return s.replace(new RegExp(k,'gi'),m=>'<mark>'+m+'</mark>')}
 async function load(p){if(!DATA[p.file])DATA[p.file]=await (await fetch(p.file)).json();return DATA[p.file]}
 async function render(){
+  renderKitte(); $('fsec').hidden=KIND==='kitte'; if(KIND==='kitte') return;
   const v=$('pref').value,q=$('q').value.trim();
   const ps=v==='all'?IDX:IDX.filter(p=>String(p.pref_id)===v);
   let L=[];for(const p of ps)L=L.concat(await load(p));
@@ -116,7 +157,7 @@ function eventsIn(a,b){ const out=[]; for(let y=a.getFullYear();y<=b.getFullYear
   for(let i=0;i<(e.days||1);i++){ const x=new Date(d+'T00:00'); x.setDate(x.getDate()+i); const s=ymd(x); if(s>=ymd(a)&&s<=ymd(b)) out.push({d:s,e,first:i===0}); } }
   return out.sort((p,q)=>p.d.localeCompare(q.d)); }
 function kwBtns(e){ return e.kw.map(k=>`<button class="kw" type="button" data-k="${esc(k)}">${esc(k)}</button>`).join(''); }
-function bindKw(box){ box.querySelectorAll('.kw').forEach(b=>b.onclick=()=>{ $('q').value=b.dataset.k; if(IDX.length>1) $('pref').value='all'; $('onlyMine').checked=false; render(); $('q').scrollIntoView({behavior:'smooth',block:'start'}); }); }
+function bindKw(box){ box.querySelectorAll('.kw').forEach(b=>b.onclick=()=>{ $('q').value=b.dataset.k; if(IDX.length>1) $('pref').value='all'; $('onlyMine').checked=false; if(KIND==='fuke') setKind('all'); else render(); $('q').scrollIntoView({behavior:'smooth',block:'start'}); }); }
 let mOff=0;
 function drawMonth(){ const m=new Date(T0.getFullYear(),T0.getMonth()+mOff,1), last=new Date(m.getFullYear(),m.getMonth()+1,0);
   $('mTitle').textContent=m.getFullYear()+' 年 '+(m.getMonth()+1)+' 月'; $('mPrev').disabled=mOff<=0; $('mNext').disabled=mOff>=11;
@@ -141,7 +182,11 @@ $('calT').onclick=()=>{ const open=$('cal').hidden; $('cal').hidden=!open; $('ca
   IDX=await (await fetch('jp/fuke/index.json')).json();
   $('pref').innerHTML=(IDX.length>1?`<option value="all">全國（${IDX.reduce((n,p)=>n+p.count,0)}）</option>`:'')+IDX.map(p=>`<option value="${p.pref_id}">${esc(p.pref)}（${p.count}）</option>`).join('');
   $('pref').onchange=render;let t;$('q').oninput=()=>{clearTimeout(t);t=setTimeout(render,200)};
-  $('onlyMine').onchange=render; await loadMy(); render();
+  $('onlyMine').onchange=render; await loadMy(); await loadMyK();
+  try{ KIDX=await (await fetch('jp/kitte/index.json')).json(); }catch{ KIDX=[]; }
+  $('year').innerHTML=KIDX.map(e=>`<option value="${e.year}">${e.year} 年（${e.count} 套）</option>`).join(''); $('year').onchange=render;
+  document.querySelectorAll('.kind button').forEach(b=>b.onclick=()=>setKind(b.dataset.k)); if(!KIDX.length) document.querySelector('.kind').hidden=true;
+  render();
 })();
 </script>
 </body>
