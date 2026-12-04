@@ -14,6 +14,7 @@ path = os.path.join(SITE, 'jp', 'marks.json')
 old = json.load(open(path, encoding='utf8'))
 if len(new) < max(5, len(old) // 3):
     sys.exit(f'日本小型印只抓到 {len(new)} 個（原本 {len(old)}），可能是網站改版，這次不更新')
+new = [i for i in new if (i.get('deadline') or i.get('end') or '9999') >= TODAY]   # expired (mail deadline passed) are dropped, user 2026-12-04
 key = lambda i: i['id'].split('_', 1)[1]   # image file name part
 old_by = {key(i): i for i in old}
 def recompress(url):

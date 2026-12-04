@@ -97,7 +97,7 @@ for sn, id_ in links:
             'mmW': round(mw, 1), 'mmH': round(mh, 1), 'src': url, 'img': b64(o)}
     if known: item['sizeAuto'] = True   # read by OCR; the monthly check may correct it
     marks.append(item); added.append(f"{name}（{start}，{sztxt}）")
-cutoff = (today - datetime.timedelta(days=30)).isoformat()
+cutoff = (today - datetime.timedelta(days=10)).isoformat()   # can be applied up to 10 days after the last day; older = expired, dropped (user 2026-12-04)
 before = len(marks)
 marks = [m for m in marks if (m.get('end') or m.get('start') or '9999') >= cutoff]
 removed = before - len(marks)
