@@ -72,7 +72,12 @@ for x in L:
     desc = design(Lt); sheets = []
     if '/archive/' in url:
         k = re.search(r'archive/(\d{4})/(\d{4}_\d+)', url); k = k.group(1) + '_' + k.group(2)
-        pdf = os.path.join(WORK, k + '.pdf'); have_pdf = bool(get(H + url + 'info.pdf', pdf))
+        page = s.decode('utf8', 'replace')
+        pdfs = list(dict.fromkeys(re.findall(r'href="([^"]+\.pdf)"', page)))
+        pdfs = [u for u in pdfs if 'leaflet' not in u] or ['info.pdf']
+        pdfu = pdfs[0] if pdfs[0].startswith('http') else (H + pdfs[0] if pdfs[0].startswith('/') else H + url + pdfs[0])
+        pdf = os.path.join(WORK, k + '.pdf'); have_pdf = bool(get(pdfu, pdf))
+        pics = [u for u in dict.fromkeys(re.findall(r'(?:src|href)="((?:sheet|img_item_)\d+\.jpg)"', page))]
         if have_pdf:
             pt = subprocess.run(['pdftotext', '-layout', pdf, '-'], capture_output=True, text=True, errors='replace').stdout
             if not desc: desc = design([l.strip() for l in pt.split('\n') if l.strip()])
@@ -80,20 +85,22 @@ for x in L:
             items.append(dict(base, id='jk' + key, desc=desc, ref=sim[k], sheets=[])); continue
         big = [(float(a), float(b)) for a, b in re.findall(r'縦(\d+(?:\.\d)?)\S{0,3}×横(\d+(?:\.\d)?)', re.sub(r'[ 　]', '', pt)) if max(float(a), float(b)) >= 60] if have_pdf else []
         CC = pdf_cuts(pdf, True) if have_pdf else {'all': []}
-        n = 1
-        while n < 9:
-            raw = get(H + url + 'sheet%d.jpg' % n)
-            if not raw: break
+        if isinstance(CC, list): CC = {'all': CC}
+        for n, pu in enumerate(pics or ['sheet%d.jpg' % j for j in range(1, 9)], 1):
+            raw = get(H + url + pu)
+            if not raw:
+                if pics: continue
+                break
             im = Image.open(io.BytesIO(raw)).convert('RGB'); i = n - 1
             CU = CC.get('all') if 'all' in CC else (CC['high'] if i == 0 else CC['low'])
             f = fit(im, big); iid = 'jk%s_%d' % (key, i)
             if f and f[0] < 0.02: tp, hp = save_imgs(iid, im, f[2], f[1]); sheets.append(dict(id=iid, img=tp, hi=hp, mmW=f[2], mmH=f[1], cuts=CU))
             else: tp, hp = save_imgs(iid, im); sheets.append(dict(id=iid, img=tp, hi=hp, cuts=CU))
-            n += 1
     elif re.search(r'_t\d*\.html$|[ab]_t\.html$', url):
         stem = re.search(r'/(h\d+)', url).group(1) if re.search(r'/(h\d+)', url) else '@@'
-        allimg = list(dict.fromkeys(re.findall(r'src="(/assets_classic/img/[^"]+\.(?:jpg|png))"', s.decode('utf8', 'replace')) + re.findall(r'href="(/assets_classic/img/[^"]+\.(?:jpg|png))"', s.decode('utf8', 'replace'))))
-        allimg = [u for u in allimg if stem in u and 'layout' not in u]
+        from urllib.parse import urljoin
+        allimg = list(dict.fromkeys(urljoin(H + url, u) for u in re.findall(r'(?:src|href)="([^"]+\.(?:jpg|png))"', s.decode('utf8', 'replace'))))
+        allimg = [u for u in allimg if stem in u.rsplit('/', 1)[-1] and 'layout' not in u]
         imgs = [u for u in allimg if not (u.replace('.jpg', '_large.jpg') in allimg)]
         joined = '\n'.join(Lt)
         big = []
@@ -103,9 +110,12 @@ for x in L:
         CU = []
         for m in re.finditer(r'(?:小切・印面寸法|印面寸法|小切寸法)\s*\n?((?:.*\n){0,6})', joined): CU += [c for c in pairs(m.group(1)) if c not in CU and max(c['w'], c['h']) < 60]
         for i, u in enumerate(imgs):
-            raw = get(H + u)
+            raw = get(u)
             if not raw: continue
-            im = Image.open(io.BytesIO(raw)).convert('RGB'); f = fit(im, big); iid = 'jk%s_%d' % (key, i)
+            try: im = Image.open(io.BytesIO(raw)).convert('RGB')
+            except Exception: continue
+            if max(im.size) < 150: continue
+            f = fit(im, big); iid = 'jk%s_%d' % (key, i)
             if f and f[0] < 0.03: tp, hp = save_imgs(iid, im, f[2], f[1]); sheets.append(dict(id=iid, img=tp, hi=hp, mmW=f[2], mmH=f[1], cuts=CU))
             else: tp, hp = save_imgs(iid, im); sheets.append(dict(id=iid, img=tp, hi=hp, cuts=CU))
     else:

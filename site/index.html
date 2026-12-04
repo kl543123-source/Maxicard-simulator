@@ -974,8 +974,9 @@ async function addMyKitte(c){ const my=await loadStore('maxicard.myKitte',[]); i
   if(!DATA.jp.catalog.some(x=>x.id===c.id)) DATA.jp.catalog.push(e); else DATA.jp.catalog.find(x=>x.id===c.id).mine=true;
   bc&&bc.postMessage('myKitte'); if(state.country==='jp') renderYears(); }
 async function mergeMyKitte(){ const my=await loadStore('maxicard.myKitte',[]), ids=new Set(my.map(x=>x.id));
-  DATA.jp.catalog=DATA.jp.catalog.filter(x=>!(x.mine&&!ids.has(x.id)));
-  const have=new Set(DATA.jp.catalog.map(x=>x.id)); DATA.jp.catalog.push(...my.filter(x=>!have.has(x.id)).map(x=>Object.assign(x,{mine:true})));
+  DATA.jp.catalog=DATA.jp.catalog.filter(x=>!(x.kdb&&x.mine&&!ids.has(x.id)));
+  for(const c of DATA.jp.catalog) if(!c.kdb&&c.mine!==undefined) c.mine=ids.has(c.id);
+  const have=new Map(DATA.jp.catalog.map(x=>[x.id,x])); for(const x of my){ const c=have.get(x.id); if(c) c.mine=true; else DATA.jp.catalog.push(Object.assign(x,{mine:true})); }
   if(state.country==='jp'){ catalog=DATA.jp.catalog; if(state.year==='mine'&&!my.length) state.year=DATA.jp.year; renderYears(); renderList(); } }
 if(bc) bc.addEventListener('message',e=>{ if(e.data==='myKitte'&&DATA.jp.ready) mergeMyKitte(); });
 // 風景印資料庫 (jp/fuke/NN.json, one file per prefecture): searched from the 風景印 list; picks are kept in IndexedDB 'maxicard.myFuke'
@@ -1015,7 +1016,7 @@ async function loadYear(y){
   const need=D.yearIndex.filter(e=>(y==='all'||e.year===y)&&!D.loaded.has(e.year));
   if(!need.length) return;
   loadingYear=true; renderList();
-  try{ for(const e of need){ const d=await (await fetch(C+'/'+e.file)).json(); if(D.loaded.has(e.year)) continue; D.loaded.add(e.year); D.catalog.push(...d); } }
+  try{ for(const e of need){ const d=await (await fetch(C+'/'+e.file)).json(); if(D.loaded.has(e.year)) continue; D.loaded.add(e.year); const have=new Set(D.catalog.map(x=>x.id)); D.catalog.push(...d.filter(x=>!have.has(x.id))); } }
   catch{ toast('圖庫載入失敗，請重新整理頁面'); }
   loadingYear=false;
 }

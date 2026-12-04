@@ -106,9 +106,13 @@ function kEntry(x,s,i,a){ return {id:s.id,type:'stamp',country:'jp',cat:x.cat,na
   variant:s.single?'單枚':(a.length>1?'全張 '+(i+1):'全張'),mmW:s.mmW,mmH:s.mmH,size:s.mmW+' × '+s.mmH+' mm',sizeKnown:true,sheet:!s.single,round:!!s.round,
   cuts:s.cuts||[],cut:(s.cuts||[]).length?'單枚 '+s.cuts.map(c=>c.round?'直徑'+c.w:c.w+'×'+c.h).join('、')+' mm':'',img:s.img,hi:s.hi,loc:x.desc||'',kw:x.kw||''}; }
 async function ktoggle(issueId,sid,btn){ await loadMyK(); const x=KCUR.find(y=>y.id===issueId); if(!x) return; const i=x.sheets.findIndex(s=>s.id===sid);
-  if(MYK.has(sid)) MYK.delete(sid); else MYK.set(sid,kEntry(x,x.sheets[i],i,x.sheets));
+  if(MYK.has(sid)) MYK.delete(sid); else MYK.set(sid,x.sheets[i].entry?Object.assign({},x.sheets[i].entry,{mine:true}):kEntry(x,x.sheets[i],i,x.sheets));
   try{ await DB.set('maxicard.myKitte',[...MYK.values()]); }catch{ alert('瀏覽器不允許儲存，請關閉無痕模式'); return; }
   bc&&bc.postMessage('myKitte'); btn.classList.toggle('on',MYK.has(sid)); btn.textContent=MYK.has(sid)?'已加入（再按移除）':'加入模擬台'; }
+const SIMY={};
+async function simYear(y){ if(!SIMY[y]) SIMY[y]=fetch('jp/stamps-'+y+'.json').then(r=>r.ok?r.json():[]).catch(()=>[]); return SIMY[y]; }
+async function resolveRefs(L){ for(const x of L){ if(!x.ref||x._r) continue; const S=await simYear(x.start.slice(0,4));
+  x.sheets=x.ref.map(id=>S.find(e=>e.id===id)).filter(Boolean).map(e=>({id:e.id,img:e.img,mmW:e.mmW,mmH:e.mmH,single:!e.sheet,cuts:e.cuts||[],entry:e})); x._r=1; } }
 async function kload(e){ if(!KD[e.file]) KD[e.file]=await (await fetch(e.file)).json(); return KD[e.file]; }
 async function renderKitte(){
   const q=$('q').value.trim().toLowerCase(), show=KIND==='kitte'||(KIND==='all'&&q);
@@ -117,11 +121,12 @@ async function renderKitte(){
   let L=[]; for(const e of ys) L=L.concat(await kload(e));
   if(q) L=L.filter(x=>[x.name,x.kw,x.desc].join(' ').toLowerCase().includes(q));
   if($('onlyMine').checked) L=L.filter(x=>x.sheets.some(s=>MYK.has(s.id)));
+  await resolveRefs(L.slice(0,120));
   KCUR=L; $('kcount').textContent=L.length+' 套'+(L.length>120?'（先顯示前 120 套）':'');
   $('klist').innerHTML=L.slice(0,120).map(x=>`<div class="kcard"><div class="t">${hl(x.name,q)}</div>
     <div class="m">${esc(x.start)} · ${esc(x.cat)} · <a href="${esc(x.src)}" target="_blank" rel="noopener">原始頁面</a></div>
     ${x.desc?`<div class="kdesc" title="點一下看全文">${hl(x.desc,q)}</div>`:''}
-    ${x.ref?'<div class="m">這套已在模擬台的日本郵票清單裡（'+esc(x.start.slice(0,4))+' 年）。</div>':''}
+    ${x.ref?'<div class="m">模擬台的日本郵票 '+esc(x.start.slice(0,4))+' 年也找得到這套。</div>':''}
     <div class="kshs">${x.sheets.map(s=>`<div class="ksh"><img loading="lazy" src="${esc(s.img)}" alt="${esc(x.name)}">${s.mmW?`<span class="m">${s.single?'單枚 ':'全張 '}${esc(s.mmW)}×${esc(s.mmH)} mm</span><button class="add${MYK.has(s.id)?' on':''}" type="button" data-i="${esc(x.id)}" data-s="${esc(s.id)}">${MYK.has(s.id)?'已加入（再按移除）':'加入模擬台'}</button>`:'<span class="m">尺寸不明，只能看圖</span>'}</div>`).join('')}</div></div>`).join('');
   $('klist').querySelectorAll('.add').forEach(b=>b.onclick=()=>ktoggle(b.dataset.i,b.dataset.s,b));
   $('klist').querySelectorAll('.kdesc').forEach(d=>d.onclick=()=>d.classList.toggle('open')); }
