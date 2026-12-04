@@ -67,7 +67,52 @@ header.top p{margin:0;color:var(--muted);font-size:13px}
 .years button{border:1px solid var(--line);background:var(--panel-2);border-radius:999px;padding:3px 10px;cursor:pointer;font-size:12.5px}
 .years button[aria-pressed="true"]{background:var(--accent-soft);color:var(--accent);border-color:var(--accent);font-weight:500}
 .search{width:100%;border:1px solid var(--line);background:var(--panel-2);border-radius:8px;padding:7px 10px}
-.list{display:flex;flex-direction:column;gap:6px;max-height:460px;overflow:auto;padding-right:2px}
+.list{display:flex;flex-direction:column;gap:8px}
+@media (min-width:901px){.list{max-height:78vh;overflow:auto;padding-right:4px}}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:8px}
+.tile{position:relative;display:flex;flex-direction:column;gap:4px;border:1.5px solid var(--line);border-radius:10px;padding:6px;background:var(--panel);cursor:pointer;min-width:0}
+.tile:hover{border-color:var(--accent)}
+.tile.on{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent) inset}
+.tile.open{grid-column:1/-1}
+.tile.crop{border-style:dashed}
+.tile .thumb{width:100%;height:auto;aspect-ratio:1;position:relative}
+.tile .thumb img{max-width:92%;max-height:92%}
+.tile .ck{position:absolute;left:4px;top:4px;width:22px;height:22px;border-radius:50%;background:var(--accent);color:var(--accent-ink);font-size:13px;display:none;place-items:center}
+.tile.on .ck{display:grid}
+.tile .inf{position:absolute;right:8px;top:8px;width:24px;height:24px;border-radius:50%;border:1px solid var(--line);background:var(--panel);color:var(--muted);font:italic 600 13px Georgia,serif;cursor:pointer;padding:0}
+.tile .t{font-weight:500;font-size:12.5px;line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
+.tile.open .t{display:block}
+.tile.open .thumb{max-width:220px;margin:0 auto}
+.tile .m{font-size:11px;color:var(--muted);display:flex;flex-wrap:wrap;gap:3px}
+.tile .m .chip{font-size:10.5px;padding:0 5px}
+.det{font-size:12.5px;color:var(--muted);display:flex;flex-direction:column;gap:2px;border-top:1px solid var(--line);padding-top:6px;margin-top:2px;cursor:auto}
+.det .dtxt{color:var(--fg);line-height:1.55;white-space:pre-line}
+.det a{color:var(--accent)}
+.lsec{font-weight:700;font-size:14px;margin:6px 0 0}
+.lhead{font-size:12.5px;color:var(--muted);margin:4px 0 0}
+.picker{grid-column:1/-1}
+.qrow{display:flex;gap:8px}.qrow .search{flex:1;min-width:0}
+.cal{background:var(--panel-2);border:1px solid var(--line);border-radius:10px;padding:10px}
+.soon{list-style:none;margin:0 0 8px;padding:0;display:flex;flex-direction:column;gap:6px;font-size:13px}
+.soon b,#daybox b{color:#c0392b}
+.kw{font:inherit;font-size:12.5px;border:1px solid #c0392b;color:#c0392b;background:none;border-radius:999px;padding:1px 9px;margin:3px 3px 0 0;cursor:pointer}
+.mhead{display:flex;align-items:center;gap:8px;margin:6px 0;flex-wrap:wrap}
+.mhead button{font:inherit;border:1px solid var(--line);background:var(--panel);color:var(--fg);border-radius:6px;padding:2px 10px;cursor:pointer}
+.mhead button:disabled{opacity:.35}
+.mgrid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px;text-align:center;font-size:12.5px}
+.mgrid .w{color:var(--muted);font-size:11.5px}
+.mgrid button{font:inherit;border:1px solid transparent;background:var(--panel);color:var(--fg);border-radius:6px;padding:4px 0;min-height:34px;cursor:default}
+.mgrid button.ev{border-color:#c0392b;color:#c0392b;font-weight:700;cursor:pointer}
+.mgrid button.today{outline:2px solid var(--accent)}
+.mgrid button.sel{background:#c0392b;color:#fff}
+.mgrid .ename{display:block;font-size:9.5px;font-weight:400;line-height:1.1;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;padding:0 2px}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .soon b,:root:not([data-theme="light"]) #daybox b,:root:not([data-theme="light"]) .kw,:root:not([data-theme="light"]) .mgrid button.ev{color:#ff8a7a;border-color:#ff8a7a}}
+.tray{position:fixed;left:0;right:0;bottom:0;z-index:15;background:var(--panel);border-top:1px solid var(--line);box-shadow:0 -4px 16px rgba(0,0,0,.12);display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:8px max(16px,env(safe-area-inset-left,0px)) calc(8px + env(safe-area-inset-bottom,0px))}
+.trayThumbs{display:flex;gap:6px;overflow-x:auto;max-width:100%}
+.trayThumbs img{width:44px;height:44px;object-fit:contain;background:var(--panel-2);border-radius:6px;cursor:pointer;flex:none}
+.trayMsg{font-size:13px;color:var(--muted)}
+body.hasTray{padding-bottom:120px}
+.trybar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;background:var(--accent-soft);border-radius:8px;padding:8px 10px;font-size:13px}
 .item{display:grid;grid-template-columns:64px minmax(0,1fr);gap:10px;align-items:center;border:1px solid var(--line);border-radius:8px;padding:6px;background:var(--panel);cursor:pointer;text-align:left}
 .item:hover{border-color:var(--accent)}
 .thumb{width:64px;height:64px;display:grid;place-items:center;background:var(--panel-2);border-radius:6px;overflow:hidden}
@@ -133,8 +178,7 @@ header.top p{margin:0;color:var(--muted);font-size:13px}
 <header class="top">
   <h1>極限片模擬台</h1>
   <p>上傳明信片當背景，把郵票和郵戳拖到想要的位置，依實際毫米尺寸預覽，再下載成圖片。</p>
-  <a class="btn" href="fuke.html" target="_blank" rel="noopener" style="margin-left:auto;text-decoration:none">切手・風景印資料庫</a>
-  <a class="btn" href="letter.html" target="_blank" rel="noopener" style="text-decoration:none">寫索戳信</a>
+  <a class="btn" href="letter.html" target="_blank" rel="noopener" style="margin-left:auto;text-decoration:none">寫索戳信</a>
   <a class="btn" href="manual.html" target="_blank" rel="noopener" style="text-decoration:none">操作手冊</a>
 </header>
 
@@ -172,8 +216,35 @@ header.top p{margin:0;color:var(--muted);font-size:13px}
       <input type="number" id="cardH" min="80" max="250" step="1" aria-label="明信片高 mm"><span class="muted">mm（80–250）</span>
     </div>
     <div class="ratiobar" id="ratioBar" hidden><span id="ratioMsg"></span><button class="btn" type="button" id="ratioFit">依照片比例調整</button><button class="btn" type="button" id="ratioKeep">保持目前尺寸</button></div>
+    <div class="trybar" id="tryBar" hidden><span id="tryMsg"></span><span class="spacer"></span><button class="btn" type="button" id="tryPrev" aria-label="上一套">◀</button><button class="btn" type="button" id="tryNext" aria-label="下一套">▶</button><button class="btn primary" type="button" id="tryDone">就用這套</button></div>
     <div class="stage-wrap" id="stageWrap"><canvas id="stage" aria-label="明信片預覽，可拖曳郵票與郵戳" tabindex="0"></canvas></div>
-    <p class="hint">點選圖庫加入。拖曳移動；拉上方圓點旋轉、右下角縮放；手機可雙指旋轉縮放。點空白處拖曳可移動明信片背景。方向鍵微調 0.5 mm，Delete 刪除。</p>
+    <p class="hint">在下方選圖區挑郵票、郵戳。拖曳移動；拉上方圓點旋轉、右下角縮放；手機可雙指旋轉縮放。點空白處拖曳可移動明信片背景。方向鍵微調 0.5 mm，Delete 刪除。</p>
+    <div class="card picker" id="picker">
+      <h2 id="catTitle">圖庫 · 中華郵政</h2>
+      <div class="country" role="group" aria-label="國家">
+        <button type="button" id="cTw" aria-pressed="true">台灣</button>
+        <button type="button" id="cJp" aria-pressed="false">日本</button>
+      </div>
+      <div class="tabs" role="tablist">
+        <button role="tab" id="tabStamp" aria-selected="true" type="button">郵票</button>
+        <button role="tab" id="tabMark" aria-selected="false" type="button">郵戳</button>
+      </div>
+      <div class="years" id="years" role="group" aria-label="發行年份"></div>
+      <div class="years" id="subs" role="group" aria-label="郵戳種類" hidden></div>
+      <div class="qrow"><input class="search" id="q" type="search" placeholder="搜尋郵票、郵戳、地名、圖案說明（例：桜）"><button class="btn" type="button" id="calT" aria-expanded="false">▸ 節日</button></div>
+      <div class="cal" id="cal" hidden>
+        <p class="hint" style="margin:0 0 6px">未來一個月的日本節日，點紅色關鍵字會帶入搜尋。</p>
+        <ul class="soon" id="soon"></ul>
+        <div class="mhead"><button type="button" id="mPrev" aria-label="上個月">◀</button><strong id="mTitle"></strong><button type="button" id="mNext" aria-label="下個月">▶</button><span class="hint">點紅框日期看關鍵字</span></div>
+        <div class="mgrid" id="mgrid"></div>
+        <div id="daybox" style="margin-top:8px;font-size:13px"></div>
+      </div>
+      <p class="hint" style="margin:0">點圖選取（可多選），下方會出現「放上明信片」「試搭」。全張點了會開裁切；右上 i 看說明與原始頁面。</p>
+      <div class="ratiobar" id="shareBar" hidden><span id="shareMsg"></span><button class="btn primary" type="button" id="shareBtn">分享給大家</button></div>
+      <div class="list" id="list"><p class="empty">圖庫載入中…</p></div>
+    </div>
+
+
   </section>
 
   <aside class="side">
@@ -199,23 +270,6 @@ header.top p{margin:0;color:var(--muted);font-size:13px}
           </div>
         </div>
       </div>
-    </div>
-
-    <div class="card">
-      <h2 id="catTitle">圖庫 · 中華郵政</h2>
-      <div class="country" role="group" aria-label="國家">
-        <button type="button" id="cTw" aria-pressed="true">台灣</button>
-        <button type="button" id="cJp" aria-pressed="false">日本</button>
-      </div>
-      <div class="tabs" role="tablist">
-        <button role="tab" id="tabStamp" aria-selected="true" type="button">郵票</button>
-        <button role="tab" id="tabMark" aria-selected="false" type="button">郵戳</button>
-      </div>
-      <div class="years" id="years" role="group" aria-label="發行年份"></div>
-      <div class="years" id="subs" role="group" aria-label="郵戳種類" hidden></div>
-      <input class="search" id="q" type="search" placeholder="搜尋名稱、地點、日期">
-      <div class="ratiobar" id="shareBar" hidden><span id="shareMsg"></span><button class="btn primary" type="button" id="shareBtn">分享給大家</button></div>
-      <div class="list" id="list"><p class="empty">圖庫載入中…</p></div>
     </div>
 
     <div class="card">
@@ -254,6 +308,8 @@ header.top p{margin:0;color:var(--muted);font-size:13px}
   </aside>
 </div>
 
+<div class="tray" id="tray" hidden><div class="trayThumbs" id="trayThumbs"></div><span class="trayMsg" id="trayMsg"></span>
+  <span class="spacer"></span><button class="btn" type="button" id="trayClear">清除</button><button class="btn" type="button" id="trayTry" title="郵戳先放好，郵票一套一套換著看">試搭</button><button class="btn primary" type="button" id="trayPut">放上明信片</button></div>
 <div class="modal" id="cropModal" hidden><div class="box crop" role="dialog" aria-labelledby="cropTitle">
   <div class="crop-head"><strong id="cropTitle">裁切單枚</strong><span class="spacer"></span><label class="crop-save" id="cSaveRow"><input type="checkbox" id="cSave" checked> 存成單枚</label><button class="btn" id="cropClose" type="button">取消</button><button class="btn primary" id="cropAdd" type="button">加入</button></div>
   <div class="crop-opts">
@@ -821,17 +877,8 @@ function delCrop(m){
 }
 function cropRow(sheet,m,label){
   const e={id:'crop_'+m.id,type:'stamp',cat:sheet.cat,name:sheet.name,variant:label,mmW:m.mmW,mmH:m.mmH,size:`${m.mmW} × ${m.mmH} mm`,sizeKnown:true,img:m.img,start:sheet.start,src:sheet.src};
-  const el=document.createElement('div'); el.className='item mine'; el.tabIndex=0; el.setAttribute('role','button'); el.setAttribute('aria-label','加入 '+label);
-  const th=document.createElement('div'); th.className='thumb'; const im=document.createElement('img'); im.src=m.img; im.alt=''; th.appendChild(im);
-  const tx=document.createElement('div'); tx.style.minWidth='0';
-  const t=document.createElement('div'); t.className='t'; t.textContent=label; tx.appendChild(t);
-  const mm=document.createElement('div'); mm.className='m'; const z=document.createElement('span'); z.textContent=e.size; mm.appendChild(z);
-  if(!m.shared){const ch=document.createElement('span'); ch.className='chip warn'; ch.textContent='只在這台裝置'; mm.appendChild(ch);}
-  const d=document.createElement('button'); d.type='button'; d.className='del'; d.textContent=m.shared?'隱藏':'刪除'; d.onclick=ev=>{ev.stopPropagation(); delCrop(m);}; mm.appendChild(d);
-  tx.appendChild(mm); el.append(th,tx);
-  const go=async()=>{ const img=await loadImg(m.img); addItem(e,img); };
-  el.onclick=go; el.onkeydown=ev=>{if(ev.key==='Enter'||ev.key===' '){ev.preventDefault(); go();}};
-  return el;
+  const d=document.createElement('button'); d.type='button'; d.className='btn'; d.style.marginTop='4px'; d.textContent=m.shared?'隱藏這枚':'刪除這枚'; d.onclick=ev=>{ev.stopPropagation(); delCrop(m);};
+  const el=tileFor(e,{crop:true,label:label+(m.shared?'':'（這台裝置）'),extra:d}); return el;
 }
 function appendCrops(list,sheet){ let ns=0, nm=0;
   for(const m of cropsFor(sheet.id)) list.appendChild(cropRow(sheet,m, m.shared?`裁好的單枚 ${++ns}`:`我裁的單枚 ${++nm}`)); }
@@ -905,56 +952,137 @@ if(window.claude&&window.claude.use){ window.claude.use('artifact').then(a=>{ ar
 
 // ---------- catalog ----------
 function placeOf(loc){ return (loc||'').split(/[（(]/)[0].trim(); }
+// ---------- picker (選圖區): big tiles, one search for stamps + postmarks (catalog + databases), multi-select, try-on ----------
+const SEL=new Map();
+function chipsFor(c){
+  const m=document.createElement('div'); m.className='m';
+  if(c.cat==='風景印'){ const d=document.createElement('span'); d.className='chip'; d.textContent=c.pref?c.pref.replace(/[都府県]$/,''):'風景印'; m.appendChild(d); if(c.end){ const e=document.createElement('span'); e.className='chip warn'; e.textContent=c.end.slice(5).replace('-','/')+' 廃止'; m.appendChild(e);} }
+  const tw=twWindow(c);
+  if(tw){const ch=document.createElement('span'); ch.className='chip'+(tw.state==='啟用中'?' ok':tw.state==='已過期'?' off':''); ch.textContent=tw.state; ch.title=tw.label+'（可蓋戳期間：啟用日起至活動最後一天加 '+TW_MARK_DAYS+' 天）'; m.appendChild(ch);}
+  const jm=tw?null:jpMail(c);
+  if(jm){const ch=document.createElement('span'); ch.className='chip'+(jm.state==='已啟用'?' ok':' off'); ch.textContent=jm.state; m.appendChild(ch);
+    if(jm.state==='已啟用'){const s2=document.createElement('span'); s2.className='chip'+(TODAY>jm.send?' warn':''); s2.textContent='寄 '+jm.send.slice(5).replace('-','/')+(TODAY>jm.send?' 急件':''); s2.title='建議寄件日：郵件收受截止日前 '+JP_SEND_DAYS+' 天從台灣寄出'; m.appendChild(s2);}}
+  else if(!tw && c.start>TODAY){const ch=document.createElement('span'); ch.className='chip'; ch.textContent=c.type==='mark'?'即將啟用':'即將發行'; m.appendChild(ch);}
+  if(isSheet(c)){const ch=document.createElement('span'); ch.className='chip'; ch.textContent='點選裁切'; m.appendChild(ch);}
+  return m;
+}
+function detailsFor(c,extra){
+  const d=document.createElement('div'); d.className='det';
+  const L=[];
+  if(c.cat!=='風景印'||c.start) L.push(c.start===c.end||!c.end?c.start:`${c.start} – ${c.end}`);
+  if(c.size) L.push(c.size+(!c.sizeKnown?'（估計）':''));
+  if(c.cut) L.push(c.cut);
+  const tw=twWindow(c); if(tw) L.push(tw.label+' '+tw.state);
+  const jm=tw?null:jpMail(c); if(jm&&jm.state==='已啟用') L.push('建議寄件 '+jm.send+(TODAY>jm.send?'（已過，請用急件）':''));
+  if(c.deadline) L.push('郵寄截止 '+c.deadline); else if(c.cat==='小型印'&&c.end) L.push('未標截止日，以期間末日 '+c.end+' 計');
+  for(const t of L){ const p=document.createElement('div'); p.textContent=t; d.appendChild(p); }
+  const txt=c.desc||c.loc; if(txt){ const p=document.createElement('div'); p.className='dtxt'; p.textContent=txt; d.appendChild(p); }
+  if(c.src){ const a=document.createElement('a'); a.href=c.src; a.target='_blank'; a.rel='noopener'; a.textContent='原始頁面'; a.onclick=e=>e.stopPropagation(); d.appendChild(a); }
+  if(extra) d.appendChild(extra);
+  return d;
+}
+function tileFor(c,o={}){
+  const el=document.createElement('div'); el.className='tile'+(SEL.has(c.id)?' on':'')+(o.crop?' crop':''); el.tabIndex=0; el.setAttribute('role','button');
+  el.setAttribute('aria-label',(isSheet(c)?'裁切 ':'選取 ')+c.name);
+  const th=document.createElement('div'); th.className='thumb'+(c.type==='mark'?' mark':''); const im=document.createElement('img'); im.src=c.img; im.alt=''; im.loading='lazy'; th.appendChild(im);
+  const ck=document.createElement('span'); ck.className='ck'; ck.textContent='✓'; th.appendChild(ck);
+  const info=document.createElement('button'); info.type='button'; info.className='inf'; info.textContent='i'; info.setAttribute('aria-label','說明');
+  const t=document.createElement('div'); t.className='t'; t.textContent=o.label||(c.name+(c.variant?' '+c.variant:''));
+  el.append(th,info,t,chipsFor(c));
+  info.onclick=e=>{ e.stopPropagation(); const d=el.querySelector('.det'); if(d){ d.remove(); el.classList.remove('open'); } else { el.appendChild(detailsFor(c,o.extra)); el.classList.add('open'); } };
+  const go=()=>{ if(isSheet(c)){ if(c.kdb) addMyKitte(c); openCropFromEntry(c); return; } toggleSel(c); };
+  el.onclick=go; el.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault(); go();}};
+  return el;
+}
+function toggleSel(c){ if(SEL.has(c.id)) SEL.delete(c.id); else SEL.set(c.id,c); renderList(); renderTray(); }
+function head(list,txt,cls){ const h=document.createElement('p'); h.className=cls||'lhead'; h.textContent=txt; list.appendChild(h); }
 function renderList(){
   const q=$('q').value.trim().toLowerCase(), list=$('list'); list.textContent='';
-  if(state.tab==='stamp' && loadingYear){ list.innerHTML='<p class="empty">載入中…</p>'; return; }
   if(!DATA[state.country].ready){ list.innerHTML='<p class="empty">圖庫載入中…</p>'; return; }
-  const rows=catalog.filter(c=>c.type===state.tab).filter(c=>state.tab!=='stamp'||(state.year==='mine'?c.mine:(state.year==='all'||c.start.slice(0,4)===state.year)))
-    .filter(c=>state.tab!=='mark'||state.sub==='all'||c.cat===state.sub)
-    .filter(c=>!q||[c.name,c.variant,c.loc,c.start,c.cat,c.office].join(' ').toLowerCase().includes(q))
-    .sort((a,b)=>(a.cat==='風景印')-(b.cat==='風景印') || jpOrder(a,b) || b.start.localeCompare(a.start) || (a.cat===b.cat ? isSheet(b)-isSheet(a) : 0));
-  const dbOn = state.country==='jp' && state.tab==='mark' && (state.sub==='風景印'||state.sub==='all') && q;
-  let all=rows;
-  if(state.country==='jp' && state.tab==='stamp' && q){ const have=new Set(rows.map(c=>c.id)); const hits=kitteDbSearch(q).filter(c=>!have.has(c.id));
-    if(hits.length) all=rows.concat([{_head:'切手資料庫的搜尋結果（1997 年起，點選會放上明信片並加入「我的切手」）'}],hits.slice(0,80));
-    else if(!KDB.all && !rows.length) all=[{_head:'正在搜尋切手資料庫…'}]; }
-  if(dbOn){ const have=new Set(rows.map(c=>c.id)); const hits=fukeDbSearch(q).filter(c=>!have.has(c.id));
-    if(hits.length) all=rows.concat([{_head:'風景印資料庫的搜尋結果（點選會放上明信片並加入「我的風景印」）'}],hits.slice(0,80)); }
-  if(!all.length){const p=document.createElement('p'); p.className='empty'; p.textContent=dbOn&&FDB.loading?'正在搜尋風景印資料庫…':'找不到符合的項目。'; list.appendChild(p); return;}
-  for(const c of all){
-    if(c._head){ const h=document.createElement('p'); h.className='empty'; h.style.margin='6px 0 0'; h.textContent=c._head; list.appendChild(h); continue; }
-    const el=document.createElement('div'); el.className='item'; el.tabIndex=0; el.setAttribute('role','button');
-    el.setAttribute('aria-label','加入 '+c.name);
-    const th=document.createElement('div'); th.className='thumb'+(c.type==='mark'?' mark':''); const im=document.createElement('img'); im.src=c.img; im.alt=''; im.loading='lazy'; th.appendChild(im);
-    const tx=document.createElement('div'); tx.style.minWidth='0';
-    const t=document.createElement('div'); t.className='t'; t.textContent=c.name+(c.variant?'　'+c.variant:''); tx.appendChild(t);
-    const m=document.createElement('div'); m.className='m';
-    if(c.cat==='風景印'){ const d=document.createElement('span'); d.className='chip'; d.textContent='風景印'; m.appendChild(d); }
-    else { const d=document.createElement('span'); d.className='mono'; d.textContent=c.start===c.end||!c.end?c.start:`${c.start} – ${c.end.slice(0,4)===c.start.slice(0,4)?c.end.slice(5):c.end}`; m.appendChild(d); }
-    const z=document.createElement('span'); z.textContent=c.size; m.appendChild(z);
-    const tw=twWindow(c);
-    if(tw){const ch=document.createElement('span'); ch.className='chip'+(tw.state==='啟用中'?' ok':tw.state==='已過期'?' off':''); ch.textContent=tw.label+' '+tw.state; ch.title='可蓋戳期間：啟用日起至活動最後一天加 '+TW_MARK_DAYS+' 天'; m.appendChild(ch);}
-    const jm=tw?null:jpMail(c);
-    if(jm){const ch=document.createElement('span'); ch.className='chip'+(jm.state==='已啟用'?' ok':' off'); ch.textContent=jm.state; m.appendChild(ch);
-      if(jm.state==='已啟用'){const s2=document.createElement('span'); s2.className='chip'+(TODAY>jm.send?' warn':''); s2.textContent='建議寄件 '+jm.send+(TODAY>jm.send?'（已過，請用急件）':''); s2.title='郵件收受截止日前 '+JP_SEND_DAYS+' 天從台灣寄出'; m.appendChild(s2);}}
-    else if(!tw && c.start>TODAY){const ch=document.createElement('span'); ch.className='chip'; ch.textContent=c.type==='mark'?'即將啟用':'即將發行'; m.appendChild(ch);}
-    if(!c.sizeKnown && !/預設|估計/.test(c.size||'')){const ch=document.createElement('span'); ch.className='chip warn'; ch.textContent='尺寸估計'; m.appendChild(ch);}
-    else if(!c.sizeKnown){const ch=document.createElement('span'); ch.className='chip warn'; ch.textContent=/預設/.test(c.size)?'尺寸預設':'尺寸估計'; m.appendChild(ch);}
-    if(c.deadline){const ch=document.createElement('span'); ch.className='chip'+(c.deadline<TODAY?' warn':''); ch.textContent='郵寄截止 '+c.deadline; m.appendChild(ch);}
-    else if(c.cat==='小型印' && c.end){const ch=document.createElement('span'); ch.className='chip'; ch.textContent='未標截止日，以期間末日 '+c.end+' 計'; m.appendChild(ch);}
-    if(isSheet(c)){const ch=document.createElement('span'); ch.className='chip'; ch.textContent='點選後裁切單枚'; m.appendChild(ch);}
-    tx.appendChild(m);
-    if(c.cut){const cu=document.createElement('div'); cu.className='cut'; cu.textContent=c.cut; tx.appendChild(cu);}
-    if(c.type==='mark' && c.loc){const pl=document.createElement('div'); pl.className='m'; pl.textContent=placeOf(c.loc); tx.appendChild(pl);}
-    else if(c.cat==='風景印' && c.desc){const pl=document.createElement('div'); pl.className='m'; pl.textContent=c.desc; tx.appendChild(pl);}
-    const a=document.createElement('a'); a.href=c.src; a.target='_blank'; a.rel='noopener'; a.textContent='原始頁面'; a.onclick=e=>e.stopPropagation(); tx.appendChild(a);
-    el.append(th,tx);
-    const go=()=>{ if(c.kdb) addMyKitte(c); return isSheet(c) ? openCropFromEntry(c) : (c.pref&&c.cat==='風景印' ? addMyFuke(c) : null, addFromCatalog(c)); };
-    el.onclick=go; el.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault(); go();}};
-    list.appendChild(el);
-    if(isSheet(c)) appendCrops(list,c);
+  if(!q && state.tab==='stamp' && loadingYear){ list.innerHTML='<p class="empty">載入中…</p>'; return; }
+  const match=c=>!q||[c.name,c.variant,c.loc,c.desc,c.kw,c.start,c.cat,c.office,c.pref].join(' ').toLowerCase().includes(q);
+  const sortF=(a,b)=>(a.cat==='風景印')-(b.cat==='風景印') || (!!b.end&&a.cat==='風景印'&&b.cat==='風景印'&&!!a.end? (a.end||'').localeCompare(b.end||''):0) || jpOrder(a,b) || (b.start||'').localeCompare(a.start||'') || (a.cat===b.cat ? isSheet(b)-isSheet(a) : 0);
+  let any=false;
+  for(const t of (q?['stamp','mark']:[state.tab])){
+    let rows=catalog.filter(c=>c.type===t);
+    if(t==='stamp') rows=rows.filter(c=>state.year==='mine'?c.mine:(q||state.year==='all'||c.start.slice(0,4)===state.year));
+    else if(!q) rows=rows.filter(c=>state.sub==='all'||c.cat===state.sub);
+    rows=rows.filter(match).sort(sortF);
+    let hits=[];
+    if(q && state.country==='jp'){ const have=new Set(rows.map(c=>c.id)); hits=(t==='stamp'?kitteDbSearch(q):fukeDbSearch(q)).filter(c=>!have.has(c.id)); }
+    if(q) head(list,(t==='stamp'?'郵票':'郵戳')+' '+(rows.length+hits.length),'lsec');
+    const grid=document.createElement('div'); grid.className='grid';
+    for(const c of rows){ grid.appendChild(tileFor(c)); if(isSheet(c)) appendCrops(grid,c); }
+    if(hits.length){ if(rows.length){ list.appendChild(grid); } const g2=rows.length?document.createElement('div'):grid; g2.className='grid';
+      if(rows.length) head(list,t==='stamp'?'切手資料庫（1997 年起）':'全國風景印資料庫');
+      for(const c of hits.slice(0,150)) g2.appendChild(tileFor(c)); list.appendChild(g2); }
+    else list.appendChild(grid);
+    if(rows.length||hits.length) any=true;
   }
+  if(!any){ head(list, q&&state.country==='jp'&&(KDB.loading||FDB.loading)?'正在搜尋資料庫…':'找不到符合的項目。','empty'); }
 }
+// ---------- tray + try-on ----------
+function renderTray(){
+  const tr=$('tray'); tr.hidden=!SEL.size || !!TRY; document.body.classList.toggle('hasTray',!tr.hidden); if(tr.hidden) return;
+  const L=[...SEL.values()], ns=L.filter(c=>c.type==='stamp').length, nm=L.length-ns;
+  $('trayThumbs').innerHTML=''; for(const c of L){ const im=document.createElement('img'); im.src=c.img; im.alt=c.name; im.title=c.name+'（點一下取消）'; im.onclick=()=>toggleSel(c); $('trayThumbs').appendChild(im); }
+  $('trayMsg').textContent=`已選 郵票 ${ns}・郵戳 ${nm}`;
+  $('trayTry').disabled=!(ns>1||nm>1);
+}
+function remember(c){ if(c.kdb) addMyKitte(c); if(c.pref&&c.cat==='風景印') addMyFuke(c); }
+$('trayPut').onclick=async()=>{ const L=[...SEL.values()].sort((a,b)=>(a.type==='mark')-(b.type==='mark')); SEL.clear(); renderTray(); renderList();
+  for(const c of L){ remember(c); await addFromCatalog(c); } toast('已放上 '+L.length+' 項'); $('stageWrap').scrollIntoView({behavior:'smooth',block:'center'}); };
+$('trayClear').onclick=()=>{ SEL.clear(); renderTray(); renderList(); };
+let TRY=null;
+async function tryShow(){
+  const T=TRY, c=T.list[T.i];
+  let pos={};
+  if(T.cur){ const old=state.items.find(i=>i.id===T.cur); if(old){ pos={x:old.x,y:old.y,rot:old.rot}; state.items=state.items.filter(i=>i.id!==T.cur); } }
+  const img=await loadBest(c); const it=addItem(c,img,pos); T.cur=it.id;
+  $('tryMsg').textContent=`試搭 ${T.i+1}/${T.list.length}：${c.name}${c.variant?' '+c.variant:''}`;
+}
+$('trayTry').onclick=async()=>{ const L=[...SEL.values()], S=L.filter(c=>c.type==='stamp'), M=L.filter(c=>c.type==='mark');
+  const cyc=S.length>1?S:M, fixed=S.length>1?M:S;
+  TRY={list:cyc,i:0,cur:null,fixed}; SEL.clear(); renderTray(); renderList();
+  if(cyc[0].type==='stamp'){ await tryShow(); for(const c of fixed){ remember(c); await addFromCatalog(c); } }
+  else { for(const c of fixed){ remember(c); await addFromCatalog(c); } await tryShow(); }
+  $('tryBar').hidden=false; $('stageWrap').scrollIntoView({behavior:'smooth',block:'center'}); };
+$('tryPrev').onclick=()=>{ if(!TRY) return; TRY.i=(TRY.i-1+TRY.list.length)%TRY.list.length; tryShow(); };
+$('tryNext').onclick=()=>{ if(!TRY) return; TRY.i=(TRY.i+1)%TRY.list.length; tryShow(); };
+$('tryDone').onclick=()=>{ if(!TRY) return; remember(TRY.list[TRY.i]); TRY=null; $('tryBar').hidden=true; renderTray(); toast('已確定放上'); };
+// ---------- 日本節日提醒 (jp/events.json) ----------
+let EV=[]; const pad2=n=>String(n).padStart(2,'0'); const ymd=d=>d.getFullYear()+'-'+pad2(d.getMonth()+1)+'-'+pad2(d.getDate());
+const T0=(()=>{const n=new Date(new Date().toLocaleString('en-US',{timeZone:'Asia/Taipei'}));n.setHours(0,0,0,0);return n})();
+function occ(e,y){ let md=null;
+  if(e.date) md=e.date; else if(e.fixed) md=e.fixed[y]; else if(e.nth){ const [m,n,w]=e.nth, d=new Date(y,m-1,1); const off=(w-d.getDay()+7)%7; md=pad2(m)+'-'+pad2(1+off+7*(n-1)); }
+  return md?y+'-'+md:null; }
+function eventsIn(a,b){ const out=[]; for(let y=a.getFullYear();y<=b.getFullYear();y++) for(const e of EV){ const d=occ(e,y); if(!d) continue;
+  for(let i=0;i<(e.days||1);i++){ const x=new Date(d+'T00:00'); x.setDate(x.getDate()+i); const s=ymd(x); if(s>=ymd(a)&&s<=ymd(b)) out.push({d:s,e,first:i===0}); } }
+  return out.sort((p,q)=>p.d.localeCompare(q.d)); }
+const escH=s=>String(s||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function kwBtns(e){ return e.kw.map(k=>`<button class="kw" type="button" data-k="${escH(k)}">${escH(k)}</button>`).join(''); }
+function bindKw(box){ box.querySelectorAll('.kw').forEach(b=>b.onclick=async()=>{ $('q').value=b.dataset.k; if(state.country!=='jp') await setCountry('jp'); onSearch(); $('q').scrollIntoView({behavior:'smooth',block:'start'}); }); }
+let mOff=0;
+function drawMonth(){ const m=new Date(T0.getFullYear(),T0.getMonth()+mOff,1), last=new Date(m.getFullYear(),m.getMonth()+1,0);
+  $('mTitle').textContent=m.getFullYear()+' 年 '+(m.getMonth()+1)+' 月'; $('mPrev').disabled=mOff<=0; $('mNext').disabled=mOff>=11;
+  const ev=eventsIn(m,last), by={}; ev.forEach(x=>(by[x.d]=by[x.d]||[]).push(x));
+  let h=['日','一','二','三','四','五','六'].map(w=>`<div class="w">${w}</div>`).join('')+'<div></div>'.repeat(m.getDay());
+  for(let d=1;d<=last.getDate();d++){ const s=m.getFullYear()+'-'+pad2(m.getMonth()+1)+'-'+pad2(d), L=by[s];
+    h+=`<button type="button" data-d="${s}" class="${L?'ev':''}${s===ymd(T0)?' today':''}">${d}${L?`<span class="ename">${escH(L[0].e.zh)}</span>`:''}</button>`; }
+  $('mgrid').innerHTML=h; $('daybox').textContent='';
+  $('mgrid').querySelectorAll('button.ev').forEach(b=>b.onclick=()=>{ $('mgrid').querySelectorAll('.sel').forEach(x=>x.classList.remove('sel')); b.classList.add('sel');
+    $('daybox').innerHTML=by[b.dataset.d].map(x=>`<div><b>${escH(b.dataset.d.slice(5).replace('-','/'))} ${escH(x.e.name)}</b>（${escH(x.e.zh)}）<br>${kwBtns(x.e)}</div>`).join(''); bindKw($('daybox')); }); }
+async function initCal(){ try{ EV=await (await fetch('jp/events.json')).json(); }catch{ return; }
+  const end=new Date(T0); end.setDate(end.getDate()+31);
+  const soon=eventsIn(T0,end).filter(x=>x.first);
+  $('soon').innerHTML=soon.length?soon.map(x=>{ const days=Math.round((new Date(x.d+'T00:00')-T0)/864e5);
+    return `<li><b>${escH(x.d.slice(5).replace('-','/'))} ${escH(x.e.name)}</b>（${escH(x.e.zh)}，${days?'還有 '+days+' 天':'今天'}）<br>${kwBtns(x.e)}</li>`; }).join(''):'<li class="muted">未來一個月沒有登錄的節日。</li>';
+  bindKw($('soon')); drawMonth(); }
+$('mPrev').onclick=()=>{mOff--;drawMonth()}; $('mNext').onclick=()=>{mOff++;drawMonth()};
+$('calT').onclick=()=>{ const open=$('cal').hidden; $('cal').hidden=!open; $('calT').setAttribute('aria-expanded',String(open)); $('calT').textContent=(open?'▾':'▸')+' 節日';
+  if(open&&!EV.length) initCal(); try{ localStorage.setItem('maxicard.calOpen',open?'1':''); }catch{} };
+try{ if(localStorage.getItem('maxicard.calOpen')) $('calT').click(); }catch{}
+function onSearch(){ const q=$('q').value.trim(); if(q){ ensureMarks(); if(state.country==='jp') ensureExtra('all'); } renderList(); }
 function setTab(t){state.tab=t; $('tabStamp').setAttribute('aria-selected',String(t==='stamp')); $('tabMark').setAttribute('aria-selected',String(t==='mark')); $('years').hidden=t!=='stamp'; renderSubs(); renderList(); if(t==='mark'){ ensureMarks(); ensureExtra(state.sub); }}
 // postmark categories kept in their own file, loaded only when that category (or 全部) is picked
 const EXTRA={jp:{'風景印':'fuke.json'}};
@@ -1008,7 +1136,7 @@ function renderSubs(){
   for(const s of ['all',...cats]){ const b=document.createElement('button'); b.type='button'; b.textContent=s==='all'?'全部':s;
     b.setAttribute('aria-pressed',String(state.sub===s)); b.onclick=()=>{state.sub=s; renderSubs(); renderList(); ensureExtra(s);}; box.appendChild(b); }
 }
-$('tabStamp').onclick=()=>setTab('stamp'); $('tabMark').onclick=()=>setTab('mark'); $('q').oninput=renderList;
+$('tabStamp').onclick=()=>setTab('stamp'); $('tabMark').onclick=()=>setTab('mark'); let qT; $('q').oninput=()=>{ clearTimeout(qT); qT=setTimeout(onSearch,250); };
 let loadingYear=false;
 const updTabs=()=>{ const D=DATA[state.country]; $('tabStamp').textContent=`郵票 ${D.stampTotal||catalog.filter(c=>c.type==='stamp').length}`; $('tabMark').textContent=`郵戳 ${D.marks?catalog.filter(c=>c.type==='mark').length:''}`.trim(); };
 async function loadYear(y){
