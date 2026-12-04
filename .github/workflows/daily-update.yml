@@ -38,6 +38,10 @@ jobs:
       - name: 日本新切手（全張）
         continue-on-error: true
         run: python scripts/daily/jp_stamps_update.py site "$RUNNER_TEMP/jpst" "$TODAY" | tee -a $GITHUB_STEP_SUMMARY
+      - name: 風景印（依新着情報重爬有變動的縣）
+        continue-on-error: true
+        timeout-minutes: 120
+        run: python scripts/fuke_all/daily_news.py site "$TODAY" | tee -a $GITHUB_STEP_SUMMARY
       - name: 更新說明文字
         run: python scripts/daily/update_meta.py site "$TODAY"
       - name: 存回 repo
