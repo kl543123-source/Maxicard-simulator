@@ -106,3 +106,9 @@ Artifact publish：file_path=site/maxicard.html，url=上面的 artifact，files
 ## 臨局戳狀態（2026-12-02）
 網頁的 TODAY 改成瀏覽器當天（Asia/Taipei）計算，不再寫死日期。台灣臨時郵局／紀念戳顯示「M/D～M/D 狀態」：區間＝start 到 (end 或 start)+10 天（TW_MARK_DAYS），今天在區間內＝啟用中，之前＝尚未啟用，之後＝已過期（灰色）。build.py 仍刪掉 end 早於今天-30 天的。
 日本小型印：jpMail() 以 deadline（沒有就用 end）為截止日，今天≤截止日＝已啟用，否則已過期；建議寄件＝截止日−10 天（JP_SEND_DAYS，使用者：台灣平信約 12 天、急件 7 天，折衷 10 天），過了顯示「已過，請用急件」。小型印排序：未過期在前，依截止日由近到遠。
+
+## GitHub Pages 版（2026-12-04 起）
+- Repo：kl543123-source/Maxicard-simulator，網址 https://kl543123-source.github.io/Maxicard-simulator/
+- repo 的 site/ 就是網站（index.html＝build_static.py 產生的靜態版）。改完 push 到 main 會自動發布。
+- 每日自動（daily-update.yml）：scripts/daily/tw_marks.py、jp_small_update.py、update_meta.py。自動加的台灣郵戳有 sizeAuto=true（OCR 讀的），讀不到的 sizeKnown=false，每月檢查時順便核對。
+- 每月 Claude 更新：先 pull repo（郵戳以 repo 為準），更新郵票後同時 push 到 repo 並發布 artifact。
