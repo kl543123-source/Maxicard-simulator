@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>風景印資料庫</title>
+<style>
+:root{--bg:#eef1ef;--panel:#fff;--panel-2:#f5f7f6;--fg:#1d2422;--muted:#5d6865;--line:#d6ddda;--accent:#2c56a8;--accent-soft:#e3ebf8;--warn:#9a5b0b;--warn-soft:#fbf0dc;color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#141917;--panel:#1c2320;--panel-2:#222b28;--fg:#e4ebe8;--muted:#9aa7a3;--line:#33403c;--accent:#86a9ec;--accent-soft:#22304a;--warn:#f0c27a;--warn-soft:#3a2e1a;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#141917;--panel:#1c2320;--panel-2:#222b28;--fg:#e4ebe8;--muted:#9aa7a3;--line:#33403c;--accent:#86a9ec;--accent-soft:#22304a;--warn:#f0c27a;--warn-soft:#3a2e1a;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.55 "Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;padding:16px}
+.wrap{max-width:1100px;margin:0 auto}
+h1{font-size:20px;margin:0 0 4px}
+.sub{color:var(--muted);margin:0 0 12px;font-size:13px}
+.bar{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+select,input{font:inherit;color:inherit;border:1px solid var(--line);background:var(--panel);border-radius:8px;padding:8px 10px}
+input{flex:1;min-width:200px}
+.count{color:var(--muted);font-size:13px;margin:0 0 8px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px;display:grid;grid-template-columns:88px minmax(0,1fr);gap:10px}
+.card.end{border-color:var(--warn)}
+.pic{width:88px;height:88px;background:#f4f2ec;border-radius:8px;display:grid;place-items:center}
+.pic img{max-width:80px;max-height:80px}
+.t{font-weight:700}
+.d{font-size:13px;margin:2px 0}
+.m{font-size:12px;color:var(--muted)}
+.m a{color:var(--accent)}
+.chip{display:inline-block;font-size:11px;padding:1px 7px;border-radius:999px;background:var(--warn-soft);color:var(--warn);margin-left:4px;font-weight:500}
+mark{background:var(--accent-soft);color:inherit;border-radius:3px}
+a.back{color:var(--accent);font-size:13px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="./">← 回模擬台</a>
+  <h1>風景印資料庫</h1>
+  <p class="sub">資料取自日本郵便網站，只收使用中的風景印（目前試收宮城縣）。可用局名、地名或圖案說明（例如「桜」「城」「鶴」）搜尋。廃止予定的排在最前面。</p>
+  <div class="bar">
+    <select id="pref" aria-label="都道府縣"></select>
+    <input id="q" type="search" placeholder="搜尋局名、地址、圖案說明">
+  </div>
+  <p class="count" id="count">載入中…</p>
+  <div class="grid" id="list"></div>
+</div>
+<script>
+const $=id=>document.getElementById(id);
+let IDX=[],DATA={};
+const esc=s=>String(s||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function hl(s,q){s=esc(s);if(!q)return s;const k=esc(q).replace(/[.*+?^${}()|[\]\\]/g,'\\$&');return s.replace(new RegExp(k,'gi'),m=>'<mark>'+m+'</mark>')}
+async function load(p){if(!DATA[p.file])DATA[p.file]=await (await fetch(p.file)).json();return DATA[p.file]}
+async function render(){
+  const v=$('pref').value,q=$('q').value.trim();
+  const ps=v==='all'?IDX:IDX.filter(p=>String(p.pref_id)===v);
+  let L=[];for(const p of ps)L=L.concat(await load(p));
+  if(q){const k=q.toLowerCase();L=L.filter(x=>[x.name,x.addr,x.desc,x.note].join(' ').toLowerCase().includes(k))}
+  if(v==='all')L.sort((a,b)=>(a.end?0:1)-(b.end?0:1)||(a.end||'').localeCompare(b.end||''));
+  $('count').textContent=L.length+' 枚'+(L.length>300?'（先顯示前 300 枚，請用搜尋縮小範圍）':'');
+  $('list').innerHTML=L.slice(0,300).map(x=>`<div class="card${x.end?' end':''}"><div class="pic"><img loading="lazy" src="${esc(x.img)}" alt="${esc(x.name)}の風景印"></div><div>
+    <div class="t">${hl(x.name,q)}${x.end?`<span class="chip">${esc(x.end)} 廃止予定</span>`:''}</div>
+    <div class="d">${hl(x.desc,q)}</div>
+    <div class="m">${hl(x.addr,q)}</div>
+    <div class="m">${x.start?'使用開始 '+esc(x.start)+' · ':''}${esc(x.size)} · <a href="${esc(x.src)}" target="_blank" rel="noopener">原始頁面</a></div></div></div>`).join('');
+}
+(async()=>{
+  IDX=await (await fetch('jp/fuke/index.json')).json();
+  $('pref').innerHTML=(IDX.length>1?'<option value="all">全部已收錄的縣</option>':'')+IDX.map(p=>`<option value="${p.pref_id}">${esc(p.pref)}（${p.count}）</option>`).join('');
+  $('pref').onchange=render;let t;$('q').oninput=()=>{clearTimeout(t);t=setTimeout(render,200)};
+  render();
+})();
+</script>
+</body>
+</html>
