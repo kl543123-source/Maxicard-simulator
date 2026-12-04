@@ -1003,13 +1003,13 @@ function renderList(){
   const match=c=>!q||[c.name,c.variant,c.loc,c.desc,c.kw,c.start,c.cat,c.office,c.pref].join(' ').toLowerCase().includes(q);
   const sortF=(a,b)=>(a.cat==='風景印')-(b.cat==='風景印') || (!!b.end&&a.cat==='風景印'&&b.cat==='風景印'&&!!a.end? (a.end||'').localeCompare(b.end||''):0) || jpOrder(a,b) || (b.start||'').localeCompare(a.start||'') || (a.cat===b.cat ? isSheet(b)-isSheet(a) : 0);
   let any=false;
-  for(const t of (q?['stamp','mark']:[state.tab])){
+  for(const t of [state.tab]){
     let rows=catalog.filter(c=>c.type===t);
     if(t==='stamp') rows=rows.filter(c=>state.year==='mine'?c.mine:(q||state.year==='all'||c.start.slice(0,4)===state.year));
-    else if(!q) rows=rows.filter(c=>state.sub==='all'||c.cat===state.sub);
+    else rows=rows.filter(c=>state.sub==='all'||c.cat===state.sub);
     rows=rows.filter(match).sort(sortF);
     let hits=[];
-    if(q && state.country==='jp'){ const have=new Set(rows.map(c=>c.id)); hits=(t==='stamp'?kitteDbSearch(q):fukeDbSearch(q)).filter(c=>!have.has(c.id)); }
+    if(q && state.country==='jp'){ const have=new Set(rows.map(c=>c.id)); hits=(t==='stamp'?kitteDbSearch(q):(state.sub==='小型印'?[]:fukeDbSearch(q))).filter(c=>!have.has(c.id)); }
     if(q) head(list,(t==='stamp'?'郵票':'郵戳')+' '+(rows.length+hits.length),'lsec');
     const grid=document.createElement('div'); grid.className='grid';
     for(const c of rows){ grid.appendChild(tileFor(c)); if(isSheet(c)) appendCrops(grid,c); }
@@ -1081,7 +1081,6 @@ async function initCal(){ try{ EV=await (await fetch('jp/events.json')).json(); 
 $('mPrev').onclick=()=>{mOff--;drawMonth()}; $('mNext').onclick=()=>{mOff++;drawMonth()};
 $('calT').onclick=()=>{ const open=$('cal').hidden; $('cal').hidden=!open; $('calT').setAttribute('aria-expanded',String(open)); $('calT').textContent=(open?'▾':'▸')+' 節日';
   if(open&&!EV.length) initCal(); try{ localStorage.setItem('maxicard.calOpen',open?'1':''); }catch{} };
-try{ if(localStorage.getItem('maxicard.calOpen')) $('calT').click(); }catch{}
 function onSearch(){ const q=$('q').value.trim(); if(q){ ensureMarks(); if(state.country==='jp') ensureExtra('all'); } renderList(); }
 function setTab(t){state.tab=t; $('tabStamp').setAttribute('aria-selected',String(t==='stamp')); $('tabMark').setAttribute('aria-selected',String(t==='mark')); $('years').hidden=t!=='stamp'; renderSubs(); renderList(); if(t==='mark'){ ensureMarks(); ensureExtra(state.sub); }}
 // postmark categories kept in their own file, loaded only when that category (or 全部) is picked
