@@ -1,0 +1,58 @@
+name: 爬全國風景印（一次一縣，自動接下一縣）
+
+on:
+  workflow_dispatch:
+    inputs:
+      pref:
+        description: '都道府縣編號 1-47（空白＝下一個還沒爬的縣）'
+        required: false
+        default: ''
+
+permissions:
+  contents: write
+  actions: write
+
+concurrency:
+  group: fuke-crawl
+  cancel-in-progress: false
+
+jobs:
+  crawl:
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install pillow numpy
+      - name: 決定要爬哪一縣
+        id: pick
+        run: |
+          P="${{ github.event.inputs.pref }}"
+          if [ -z "$P" ]; then
+            P=$(python -c "
+          import json,os
+          f='site/jp/fuke/index.json'
+          done={x['pref_id'] for x in json.load(open(f))} if os.path.exists(f) else set()
+          print(next((i for i in range(1,48) if i not in done),''))")
+          fi
+          echo "pref=$P" >> $GITHUB_OUTPUT
+          echo "TODAY=$(TZ=Asia/Taipei date +%F)" >> $GITHUB_ENV
+      - name: 爬這一縣
+        if: steps.pick.outputs.pref != ''
+        run: python scripts/fuke_all/crawl_pref.py site ${{ steps.pick.outputs.pref }} "$TODAY" 2>crawl.log | tee -a $GITHUB_STEP_SUMMARY
+      - name: 存回 repo 並發布
+        if: steps.pick.outputs.pref != ''
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add site/jp/fuke
+          git commit -m "風景印：pref ${{ steps.pick.outputs.pref }}" || exit 0
+          for i in 1 2 3; do git pull --rebase -q && git push && break; sleep 5; done
+          gh workflow run deploy.yml --ref main
+      - name: 接著爬下一縣
+        if: steps.pick.outputs.pref != '' && github.event.inputs.pref == ''
+        run: gh workflow run fuke-crawl.yml --ref main
