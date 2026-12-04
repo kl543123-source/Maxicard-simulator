@@ -112,3 +112,4 @@ Artifact publish：file_path=site/maxicard.html，url=上面的 artifact，files
 - repo 的 site/ 就是網站（index.html＝build_static.py 產生的靜態版）。改完 push 到 main 會自動發布。
 - 每日自動（daily-update.yml）：scripts/daily/tw_marks.py、jp_small_update.py、update_meta.py。自動加的台灣郵戳有 sizeAuto=true（OCR 讀的），讀不到的 sizeKnown=false，每月檢查時順便核對。
 - 每月 Claude 更新：先 pull repo（郵戳以 repo 為準），更新郵票後同時 push 到 repo 並發布 artifact。
+- 2026-12-04 加：每日也自動上架新郵票（scripts/daily/tw_stamps_update.py、jp_stamps_update.py），項目有 auto=true。台灣小全張只放整張（cuts 用票幅），單枚由每月裁切；日本年賀、比例對不上的全張會略過，看 Actions 執行摘要。每月更新時檢查 auto 項目即可。

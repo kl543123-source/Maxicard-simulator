@@ -1,4 +1,4 @@
-name: 每日更新郵戳
+name: 每日更新郵票郵戳
 
 on:
   schedule:
@@ -22,7 +22,7 @@ jobs:
           python-version: '3.12'
       - name: 安裝工具
         run: |
-          sudo apt-get update -q && sudo apt-get install -y -q tesseract-ocr
+          sudo apt-get update -q && sudo apt-get install -y -q tesseract-ocr poppler-utils
           pip install pillow numpy
       - name: 設定日期
         run: echo "TODAY=$(TZ=Asia/Taipei date +%F)" >> $GITHUB_ENV
@@ -32,19 +32,25 @@ jobs:
       - name: 日本小型印
         continue-on-error: true
         run: python scripts/daily/jp_small_update.py site "$RUNNER_TEMP/jp" "$TODAY" 2>&1 | grep -v "^page " | tee -a $GITHUB_STEP_SUMMARY
+      - name: 台灣新郵票（整張與聯票，小全張單枚留給每月）
+        continue-on-error: true
+        run: python scripts/daily/tw_stamps_update.py site "$RUNNER_TEMP/twst" "$TODAY" 2>&1 | grep -v -e " codes$" -e " imgs$" -e "^\[{" -e "skipped$" | tee -a $GITHUB_STEP_SUMMARY
+      - name: 日本新切手（全張）
+        continue-on-error: true
+        run: python scripts/daily/jp_stamps_update.py site "$RUNNER_TEMP/jpst" "$TODAY" | tee -a $GITHUB_STEP_SUMMARY
       - name: 更新說明文字
         run: python scripts/daily/update_meta.py site "$TODAY"
       - name: 存回 repo
         id: commit
         run: |
-          if git diff --quiet -- site/tw site/jp; then
-            echo "沒有新郵戳" >> $GITHUB_STEP_SUMMARY
+          if [ -z "$(git status --porcelain -- site/tw site/jp)" ]; then
+            echo "沒有新資料" >> $GITHUB_STEP_SUMMARY
             echo "changed=false" >> $GITHUB_OUTPUT
           else
             git config user.name "github-actions[bot]"
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
             git add site
-            git commit -m "每日更新郵戳 $TODAY"
+            git commit -m "每日更新 $TODAY"
             git push
             echo "changed=true" >> $GITHUB_OUTPUT
           fi
