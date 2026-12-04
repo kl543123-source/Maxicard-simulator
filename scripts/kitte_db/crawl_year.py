@@ -99,9 +99,9 @@ for x in L:
     elif re.search(r'_t\d*\.html$|[ab]_t\.html$', url):
         stem = re.search(r'/(h\d+)', url).group(1) if re.search(r'/(h\d+)', url) else '@@'
         from urllib.parse import urljoin
-        allimg = list(dict.fromkeys(urljoin(H + url, u) for u in re.findall(r'(?:src|href)="([^"]+\.(?:jpg|png))"', s.decode('utf8', 'replace'))))
+        allimg = list(dict.fromkeys(urljoin(H + url, u) for u in re.findall(r'(?:src|href)="([^"]+\.(?:jpg|png|gif))"', s.decode('utf8', 'replace'))))
         allimg = [u for u in allimg if stem in u.rsplit('/', 1)[-1] and 'layout' not in u]
-        imgs = [u for u in allimg if not (u.replace('.jpg', '_large.jpg') in allimg)]
+        imgs = [u for u in allimg if not (u.endswith('.jpg') and u[:-4] + '_large.jpg' in allimg)]
         joined = '\n'.join(Lt)
         big = []
         for m in re.finditer(r'シート寸法\s*\n?(.{0,40})', joined):
@@ -114,8 +114,8 @@ for x in L:
             if not raw: continue
             try: im = Image.open(io.BytesIO(raw)).convert('RGB')
             except Exception: continue
-            if max(im.size) < 150: continue
-            f = fit(im, big); iid = 'jk%s_%d' % (key, i)
+            if max(im.size) < 100: continue
+            f = fit(im, big) if max(im.size) >= 250 else None; iid = 'jk%s_%d' % (key, i)
             if f and f[0] < 0.03: tp, hp = save_imgs(iid, im, f[2], f[1]); sheets.append(dict(id=iid, img=tp, hi=hp, mmW=f[2], mmH=f[1], cuts=CU))
             else: tp, hp = save_imgs(iid, im); sheets.append(dict(id=iid, img=tp, hi=hp, cuts=CU))
     else:
