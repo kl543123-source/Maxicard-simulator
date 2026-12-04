@@ -244,6 +244,10 @@ header.top p{margin:0;color:var(--muted);font-size:13px}
       </div>
     </div>
 
+    <details class="foot" id="ownerBox"><summary style="cursor:pointer">擁有者設定</summary>
+      <p style="margin:6px 0">網站擁有者貼上 GitHub 金鑰後，裁切清單會出現「分享給大家」。金鑰只存在這個瀏覽器。</p>
+      <div class="mmrow"><input type="password" id="ghTok" placeholder="github_pat_…" style="flex:1;min-width:0;border:1px solid var(--line);background:var(--panel-2);border-radius:6px;padding:5px 8px"><button class="btn" type="button" id="ghSave">儲存</button><button class="btn" type="button" id="ghClear">清除</button></div>
+    </details>
     <p class="notice">本工具僅供個人模擬極限片構圖之非營利用途。郵票、郵戳圖案著作權屬中華郵政股份有限公司、日本郵便株式會社及各原權利人所有，圖片取自中華郵政全球資訊網、日本郵便網站並降低解析度，請勿用於商業用途、印製或重製販售。如權利人認為不宜使用，請來信告知，將立即移除。</p>
     <p class="foot" id="footTw">台灣資料抓自中華郵政全球資訊網的郵票寶藏、臨時郵局戳圖與紀念戳圖。<span id="metaText">郵票收錄 2021-12 以後發行的，郵戳收錄近一個月的。</span>郵票尺寸取自網頁標示的票幅；聯票是由整排圖片平均裁切成單枚，位置可能略有偏差。郵戳尺寸取自戳圖上標示的「郵戳尺寸」，沒有標示的先以 36 mm 估算。</p>
     <p class="foot" id="footJp" hidden>日本資料抓自日本郵便網站。<span id="metaTextJp">特殊切手收錄近一年發行的，小型印收錄郵寄截止日還沒過的，風景印只收部分郵局。</span>特殊切手以全張圖片依說明書標示的全張尺寸放入，點選後可用「裁切單枚」框出想要的那一枚，尺寸會自動換算成實際毫米。小型印官網沒有標尺寸，圓形先以直徑 32 mm、變形以長邊 32 mm 估算；風景印以直徑 36 mm 估算，請依實物調整。每項都附原始頁面連結。</p>
@@ -831,13 +835,41 @@ function cropRow(sheet,m,label){
 }
 function appendCrops(list,sheet){ let ns=0, nm=0;
   for(const m of cropsFor(sheet.id)) list.appendChild(cropRow(sheet,m, m.shared?`裁好的單枚 ${++ns}`:`我裁的單枚 ${++nm}`)); }
+// GitHub Pages: shared crops live in shared-crops.json in the repo. Only the owner (with a GitHub key saved in this browser) can write it.
+const GH_REPO='kl543123-source/Maxicard-simulator', GH_PATH='site/shared-crops.json', LSK='maxicard.ghToken';
+const ghToken=()=>{ try{ return localStorage.getItem(LSK)||''; }catch{ return ''; } };
+fetch('shared-crops.json',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(d=>{ if(Array.isArray(d)){ sharedCrops=d; renderList(); } }).catch(()=>{});
 function renderShareBar(){
   const bar=$('shareBar'), n=myCrops.length, r=removedShared.length;
-  bar.hidden = !artNs || lsGet(LSRO,'false') || !(n||r);
+  bar.hidden = !(artNs||ghToken()) || (artNs&&lsGet(LSRO,'false')) || !(n||r);
   if(bar.hidden) return;
-  $('shareMsg').textContent = `你有 ${n} 枚自己裁的${r?`、${r} 枚要移除的`:''}還沒分享。分享後大家打開網頁都會看到（只有網頁擁有者能分享）。`;
+  $('shareMsg').textContent = `你有 ${n} 枚自己裁的${r?`、${r} 枚要隱藏的`:''}還沒分享。分享後大家打開網頁都會看到。`;
+}
+function b64utf8(str){ const u=new TextEncoder().encode(str); let s=''; for(let i=0;i<u.length;i+=0x8000) s+=String.fromCharCode.apply(null,u.subarray(i,i+0x8000)); return btoa(s); }
+async function shareCropsGH(){
+  const b=$('shareBtn'), tok=ghToken(), H={Authorization:'Bearer '+tok,Accept:'application/vnd.github+json'};
+  const api='https://api.github.com/repos/'+GH_REPO+'/contents/'+GH_PATH;
+  b.disabled=true; b.textContent='分享中…';
+  try{
+    const cur=await fetch(api+'?ref=main',{headers:H,cache:'no-store'});
+    if(cur.status===401||cur.status===403||cur.status===404) throw {code:'auth'};
+    const meta=await cur.json();
+    let remote=[]; try{ remote=JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(meta.content.replace(/\n/g,'')),c=>c.charCodeAt(0)))); }catch{}
+    const ids=new Set(myCrops.map(m=>m.id));
+    const all=[...remote.filter(m=>!removedShared.includes(m.id)&&!ids.has(m.id)), ...myCrops.map(({shared,...m})=>m)];
+    const put=await fetch(api,{method:'PUT',headers:H,body:JSON.stringify({message:'分享裁切單枚（'+myCrops.length+' 枚新增、'+removedShared.length+' 枚移除）',content:b64utf8(JSON.stringify(all)),sha:meta.sha,branch:'main'})});
+    if(put.status===409||put.status===422) throw {code:'conflict'};
+    if(!put.ok) throw {code:put.status===401||put.status===403?'auth':'other'};
+    sharedCrops=all; myCrops=[]; removedShared=[]; lsSet(LS,[]); lsSet(LSR,[]);
+    toast('已分享，大約 1～2 分鐘後所有人重新整理就看得到'); renderList();
+  }catch(err){
+    const c=err&&err.code;
+    toast(c==='auth'?'金鑰無效或過期，請到頁尾「擁有者設定」重新貼上':c==='conflict'?'剛好有其他更新，請再按一次分享':'分享失敗，請檢查網路後再試');
+  }
+  b.disabled=false; b.textContent='分享給大家'; renderShareBar();
 }
 async function shareCrops(){
+  if(!artNs && ghToken()) return shareCropsGH();
   const b=$('shareBtn');
   if(!b.dataset.armed){ b.dataset.armed='1'; b.textContent='再按一次確認（網頁會重新載入）'; setTimeout(()=>{delete b.dataset.armed; b.textContent='分享給大家';},4000); return; }
   delete b.dataset.armed; b.disabled=true; b.textContent='分享中…';
@@ -862,6 +894,13 @@ async function shareCrops(){
 }
 const RESET_CSS=':root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}';
 $('shareBtn').onclick=shareCrops;
+$('ghTok').value=ghToken()?'••••••••':'';
+$('ghSave').onclick=async()=>{ const v=$('ghTok').value.trim(); if(!v||v.startsWith('•')) return;
+  try{ const r=await fetch('https://api.github.com/repos/'+GH_REPO,{headers:{Authorization:'Bearer '+v}}); const j=await r.json();
+    if(!r.ok||!(j.permissions&&j.permissions.push)){ toast('這把金鑰不能寫入這個網站的 repo'); return; }
+    localStorage.setItem(LSK,v); $('ghTok').value='••••••••'; toast('已儲存，之後可以「分享給大家」'); renderShareBar(); }
+  catch{ toast('無法連到 GitHub，請稍後再試'); } };
+$('ghClear').onclick=()=>{ try{ localStorage.removeItem(LSK); }catch{} $('ghTok').value=''; toast('已清除金鑰'); renderShareBar(); };
 if(window.claude&&window.claude.use){ window.claude.use('artifact').then(a=>{ artNs=a; renderShareBar(); }).catch(()=>{}); }
 
 // ---------- catalog ----------
