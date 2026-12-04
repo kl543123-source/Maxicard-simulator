@@ -133,7 +133,8 @@ header.top p{margin:0;color:var(--muted);font-size:13px}
 <header class="top">
   <h1>極限片模擬台</h1>
   <p>上傳明信片當背景，把郵票和郵戳拖到想要的位置，依實際毫米尺寸預覽，再下載成圖片。</p>
-  <a class="btn" href="letter.html" target="_blank" rel="noopener" style="margin-left:auto;text-decoration:none">寫索戳信</a>
+  <a class="btn" href="fuke.html" target="_blank" rel="noopener" style="margin-left:auto;text-decoration:none">風景印資料庫</a>
+  <a class="btn" href="letter.html" target="_blank" rel="noopener" style="text-decoration:none">寫索戳信</a>
   <a class="btn" href="manual.html" target="_blank" rel="noopener" style="text-decoration:none">操作手冊</a>
 </header>
 
@@ -873,8 +874,13 @@ function renderList(){
     .filter(c=>state.tab!=='mark'||state.sub==='all'||c.cat===state.sub)
     .filter(c=>!q||[c.name,c.variant,c.loc,c.start,c.cat,c.office].join(' ').toLowerCase().includes(q))
     .sort((a,b)=>(a.cat==='風景印')-(b.cat==='風景印') || jpOrder(a,b) || b.start.localeCompare(a.start) || (a.cat===b.cat ? isSheet(b)-isSheet(a) : 0));
-  if(!rows.length){const p=document.createElement('p'); p.className='empty'; p.textContent='找不到符合的項目。'; list.appendChild(p); return;}
-  for(const c of rows){
+  const dbOn = state.country==='jp' && state.tab==='mark' && (state.sub==='風景印'||state.sub==='all') && q;
+  let all=rows;
+  if(dbOn){ const have=new Set(rows.map(c=>c.id)); const hits=fukeDbSearch(q).filter(c=>!have.has(c.id));
+    if(hits.length) all=rows.concat([{_head:'風景印資料庫的搜尋結果（點選會放上明信片並加入「我的風景印」）'}],hits.slice(0,80)); }
+  if(!all.length){const p=document.createElement('p'); p.className='empty'; p.textContent=dbOn&&FDB.loading?'正在搜尋風景印資料庫…':'找不到符合的項目。'; list.appendChild(p); return;}
+  for(const c of all){
+    if(c._head){ const h=document.createElement('p'); h.className='empty'; h.style.margin='6px 0 0'; h.textContent=c._head; list.appendChild(h); continue; }
     const el=document.createElement('div'); el.className='item'; el.tabIndex=0; el.setAttribute('role','button');
     el.setAttribute('aria-label','加入 '+c.name);
     const th=document.createElement('div'); th.className='thumb'+(c.type==='mark'?' mark':''); const im=document.createElement('img'); im.src=c.img; im.alt=''; im.loading='lazy'; th.appendChild(im);
@@ -898,9 +904,10 @@ function renderList(){
     tx.appendChild(m);
     if(c.cut){const cu=document.createElement('div'); cu.className='cut'; cu.textContent=c.cut; tx.appendChild(cu);}
     if(c.type==='mark' && c.loc){const pl=document.createElement('div'); pl.className='m'; pl.textContent=placeOf(c.loc); tx.appendChild(pl);}
+    else if(c.cat==='風景印' && c.desc){const pl=document.createElement('div'); pl.className='m'; pl.textContent=c.desc; tx.appendChild(pl);}
     const a=document.createElement('a'); a.href=c.src; a.target='_blank'; a.rel='noopener'; a.textContent='原始頁面'; a.onclick=e=>e.stopPropagation(); tx.appendChild(a);
     el.append(th,tx);
-    const go=()=> isSheet(c) ? openCropFromEntry(c) : addFromCatalog(c);
+    const go=()=> isSheet(c) ? openCropFromEntry(c) : (c.pref&&c.cat==='風景印' ? addMyFuke(c) : null, addFromCatalog(c));
     el.onclick=go; el.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault(); go();}};
     list.appendChild(el);
     if(isSheet(c)) appendCrops(list,c);
@@ -909,10 +916,28 @@ function renderList(){
 function setTab(t){state.tab=t; $('tabStamp').setAttribute('aria-selected',String(t==='stamp')); $('tabMark').setAttribute('aria-selected',String(t==='mark')); $('years').hidden=t!=='stamp'; renderSubs(); renderList(); if(t==='mark'){ ensureMarks(); ensureExtra(state.sub); }}
 // postmark categories kept in their own file, loaded only when that category (or 全部) is picked
 const EXTRA={jp:{'風景印':'fuke.json'}};
+// 風景印資料庫 (jp/fuke/NN.json, one file per prefecture): searched from the 風景印 list; picks are kept in IndexedDB 'maxicard.myFuke'
+const FDB={idx:null,data:{},loading:false};
+async function fukeDbLoad(){ if(FDB.all||FDB.loading) return; FDB.loading=true;
+  try{ FDB.idx=await (await fetch('jp/fuke/index.json')).json();
+    for(const p of FDB.idx){ FDB.data[p.file]=(await (await fetch(p.file)).json()).map(x=>Object.assign(x,{loc:x.addr+(x.desc?'｜'+x.desc:'')})); }
+    FDB.all=Object.values(FDB.data).flat(); }catch{}
+  FDB.loading=false; if(state.country==='jp') renderList(); }
+function fukeDbSearch(q){ if(!FDB.all){ fukeDbLoad(); return []; }
+  return FDB.all.filter(x=>[x.name,x.addr,x.desc,x.pref].join(' ').toLowerCase().includes(q)); }
+async function addMyFuke(c){ const my=await loadStore('maxicard.myFuke',[]); if(my.some(x=>x.id===c.id)) return;
+  my.push(c); await saveStore('maxicard.myFuke',my); if(!catalog.some(x=>x.id===c.id)) DATA.jp.catalog.push(c); bc&&bc.postMessage('myFuke'); }
+if(bc) bc.addEventListener('message',async e=>{ if(e.data!=='myFuke'||!DATA.jp._ex||!DATA.jp._ex['風景印']) return;
+  const my=await loadStore('maxicard.myFuke',[]), ids=new Set(my.map(x=>x.id));
+  DATA.jp.catalog=DATA.jp.catalog.filter(x=>!(x.pref&&x.cat==='風景印'&&!ids.has(x.id)));
+  const have=new Set(DATA.jp.catalog.map(x=>x.id)); DATA.jp.catalog.push(...my.filter(x=>!have.has(x.id)));
+  if(state.country==='jp'){ catalog=DATA.jp.catalog; updTabs(); renderList(); } });
 function ensureExtra(s){ const C=state.country, D=DATA[C], ex=EXTRA[C]||{}; D._ex=D._ex||{};
   const want=s==='all'?Object.keys(ex):(ex[s]?[s]:[]);
   return Promise.all(want.map(cat=>{ if(D._ex[cat]) return D._ex[cat];
-    return D._ex[cat]=fetch(C+'/'+ex[cat]).then(r=>r.json()).then(m=>{ D.catalog.push(...m); if(state.country===C){updTabs(); renderList();} })
+    return D._ex[cat]=fetch(C+'/'+ex[cat]).then(r=>r.json()).then(async m=>{ D.catalog.push(...m);
+        if(cat==='風景印'){ const my=await loadStore('maxicard.myFuke',[]); const have=new Set(D.catalog.map(x=>x.id)); D.catalog.push(...my.filter(x=>!have.has(x.id))); }
+        if(state.country===C){updTabs(); renderList();} })
       .catch(()=>{ D._ex[cat]=null; toast('郵戳圖庫載入失敗，請重新整理頁面'); }); })); }
 function renderSubs(){
   const box=$('subs'); box.textContent=''; const cats=[...new Set([...catalog.filter(c=>c.type==='mark').map(c=>c.cat),...Object.keys(EXTRA[state.country]||{})])];

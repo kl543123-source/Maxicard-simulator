@@ -113,3 +113,4 @@ Artifact publish：file_path=site/maxicard.html，url=上面的 artifact，files
 - 每日自動（daily-update.yml）：scripts/daily/tw_marks.py、jp_small_update.py、update_meta.py。自動加的台灣郵戳有 sizeAuto=true（OCR 讀的），讀不到的 sizeKnown=false，每月檢查時順便核對。
 - 每月 Claude 更新：先 pull repo（郵戳以 repo 為準），更新郵票後同時 push 到 repo 並發布 artifact。
 - 2026-12-04 加：每日也自動上架新郵票（scripts/daily/tw_stamps_update.py、jp_stamps_update.py），項目有 auto=true。台灣小全張只放整張（cuts 用票幅），單枚由每月裁切；日本年賀、比例對不上的全張會略過，看 Actions 執行摘要。每月更新時檢查 auto 項目即可。
+- 2026-12-04 風景印資料庫接上模擬台：site/fuke.html（新分頁）每枚有「加入模擬台」，存在 IndexedDB 'maxicard.myFuke'，以 BroadcastChannel 'myFuke' 通知模擬台；模擬台風景印分頁＝fuke.json（原本手選的）＋myFuke，搜尋時另外列出資料庫結果（點選即放上並加入我的風景印）。從這版起 GitHub 的 site/index.html 直接修改，claude.ai artifact 版（maxicard.html）沒有這些功能。
