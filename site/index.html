@@ -65,6 +65,7 @@ header.top p{margin:0;color:var(--muted);font-size:13px}
 .tabs button[aria-selected="true"]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
 .years{display:flex;flex-wrap:wrap;gap:6px}
 .years button{border:1px solid var(--line);background:var(--panel-2);border-radius:999px;padding:3px 10px;cursor:pointer;font-size:12.5px}
+#fprefs select{font:inherit;font-size:13px;padding:3px 6px;border:1px solid var(--line);border-radius:8px;background:var(--panel-2);color:inherit}
 .years button[aria-pressed="true"]{background:var(--accent-soft);color:var(--accent);border-color:var(--accent);font-weight:500}
 .search{width:100%;border:1px solid var(--line);background:var(--panel-2);border-radius:8px;padding:7px 10px}
 .list{display:flex;flex-direction:column;gap:8px}
@@ -231,6 +232,7 @@ body.hasTray{padding-bottom:120px}
       </div>
       <div class="years" id="years" role="group" aria-label="發行年份"></div>
       <div class="years" id="subs" role="group" aria-label="郵戳種類" hidden></div>
+      <div class="years" id="fprefs" role="group" aria-label="都道府縣" hidden><label>都道府縣 <select id="fpref"></select></label></div>
       <div class="qrow"><input class="search" id="q" type="search" placeholder="搜尋郵票、郵戳、地名、圖案說明（例：桜）"><button class="btn" type="button" id="calT" aria-expanded="false">▸ 節日</button></div>
       <div class="cal" id="cal" hidden>
         <p class="hint" style="margin:0 0 6px">未來一個月的日本節日，點紅色關鍵字會帶入搜尋。</p>
@@ -355,7 +357,7 @@ const INKS = [null,'#1d1d1d','#b3262b','#24479a','#5a2d82','#23633f'];
 const INK_NAMES = ['原色','黑','紅','藍','紫','綠'];
 const DATA={tw:{catalog:[],yearIndex:[],loaded:new Set(),marks:false,stampTotal:0,ready:false},jp:{catalog:[],yearIndex:[],loaded:new Set(),marks:false,stampTotal:0,ready:false}};
 let catalog = DATA.tw.catalog;
-const state = { L:148, S:100, country:'tw', sub:'all', landscape:true, fit:'cover', bg:null, bgSample:true, bgZoom:1, bgX:0, bgY:0, items:[], sel:null, tab:'stamp', year:'all', blank:false };
+const state = { L:148, S:100, country:'tw', sub:'all', landscape:true, fit:'cover', bg:null, bgSample:true, bgZoom:1, bgX:0, bgY:0, items:[], sel:null, tab:'stamp', year:'all', blank:false, fpref:'mine' };
 let k = 4; // px per mm on stage (css px)
 let nextId = 1;
 const cardW = () => state.landscape ? state.L : state.S;
@@ -1006,8 +1008,11 @@ function renderList(){
   for(const t of [state.tab]){
     let rows=catalog.filter(c=>c.type===t);
     if(t==='stamp') rows=rows.filter(c=>state.year==='mine'?c.mine:(q||state.year==='all'||c.start.slice(0,4)===state.year));
+    else if(!q&&state.country==='jp'&&state.sub==='風景印'&&state.fpref!=='mine'&&FDB.data[state.fpref]){ const mine=new Map(rows.map(c=>[c.id,c]));
+      rows=FDB.data[state.fpref].map(c=>mine.get(c.id)||c).sort((a,b)=>!!b.end-!!a.end||(a.end||'').localeCompare(b.end||'')||a.name.localeCompare(b.name,'ja')); }
     else rows=rows.filter(c=>state.sub==='all'||c.cat===state.sub);
-    rows=rows.filter(match).sort(sortF);
+    const browsing=!q&&t==='mark'&&state.country==='jp'&&state.sub==='風景印'&&state.fpref!=='mine'&&FDB.data[state.fpref];
+    if(!browsing) rows=rows.filter(match).sort(sortF);
     let hits=[];
     if(q && state.country==='jp'){ const have=new Set(rows.map(c=>c.id)); hits=(t==='stamp'?kitteDbSearch(q):(state.sub==='小型印'?[]:fukeDbSearch(q))).filter(c=>!have.has(c.id)); }
     if(q) head(list,(t==='stamp'?'郵票':'郵戳')+' '+(rows.length+hits.length),'lsec');
@@ -1109,8 +1114,8 @@ if(bc) bc.addEventListener('message',e=>{ if(e.data==='myKitte'&&DATA.jp.ready) 
 // 風景印資料庫 (jp/fuke/NN.json, one file per prefecture): searched from the 風景印 list; picks are kept in IndexedDB 'maxicard.myFuke'
 const FDB={idx:null,data:{},loading:false};
 async function fukeDbLoad(){ if(FDB.all||FDB.loading) return; FDB.loading=true;
-  try{ FDB.idx=await (await fetch('jp/fuke/index.json')).json();
-    for(const p of FDB.idx){ FDB.data[p.file]=(await (await fetch(p.file)).json()).map(x=>Object.assign(x,{loc:x.addr+(x.desc?'｜'+x.desc:'')})); }
+  try{ if(!await fukeIdx()) throw 0;
+    for(const p of FDB.idx) await fukePref(p.file);
     FDB.all=Object.values(FDB.data).flat(); }catch{}
   FDB.loading=false; if(state.country==='jp') renderList(); }
 function fukeDbSearch(q){ if(!FDB.all){ fukeDbLoad(); return []; }
@@ -1129,9 +1134,22 @@ function ensureExtra(s){ const C=state.country, D=DATA[C], ex=EXTRA[C]||{}; D._e
         if(cat==='風景印'){ const my=await loadStore('maxicard.myFuke',[]); const have=new Set(D.catalog.map(x=>x.id)); D.catalog.push(...my.filter(x=>!have.has(x.id))); }
         if(state.country===C){updTabs(); renderList();} })
       .catch(()=>{ D._ex[cat]=null; toast('郵戳圖庫載入失敗，請重新整理頁面'); }); })); }
+// 都道府縣 menu for 風景印: 'mine' = your picks (fuke.json + myFuke); a prefecture loads only jp/fuke/NN.json
+async function fukeIdx(){ if(!FDB.idx) try{ FDB.idx=await (await fetch('jp/fuke/index.json')).json(); }catch{ return null; } return FDB.idx; }
+async function renderPrefs(){
+  const row=$('fprefs'), on=state.country==='jp'&&state.tab==='mark'&&state.sub==='風景印'; row.hidden=!on; if(!on) return;
+  const sel=$('fpref'); if(sel.options.length<2){ const idx=await fukeIdx(); if(!idx) return; sel.textContent='';
+    sel.add(new Option('我挑的風景印','mine')); for(const p of idx) sel.add(new Option(p.pref+'（'+p.count+(p.ending?'・廃止予定 '+p.ending:'')+'）',p.file)); }
+  sel.value=state.fpref; }
+async function fukePref(file){ if(FDB.data[file]) return FDB.data[file];
+  const d=(await (await fetch(file)).json()).map(x=>Object.assign(x,{loc:x.addr+(x.desc?'｜'+x.desc:'')}));
+  return FDB.data[file]=d; }
+$('fpref').onchange=async e=>{ state.fpref=e.target.value; if(state.fpref!=='mine'&&!FDB.data[state.fpref]){ $('list').innerHTML='<p class="empty">載入中…</p>';
+    try{ await fukePref(state.fpref); }catch{ toast('風景印資料載入失敗，請重新整理頁面'); state.fpref='mine'; e.target.value='mine'; } }
+  renderList(); };
 function renderSubs(){
   const box=$('subs'); box.textContent=''; const cats=[...new Set([...catalog.filter(c=>c.type==='mark').map(c=>c.cat),...Object.keys(EXTRA[state.country]||{})])];
-  box.hidden = state.tab!=='mark' || cats.length<2; if(box.hidden) return;
+  renderPrefs(); box.hidden = state.tab!=='mark' || cats.length<2; if(box.hidden) return;
   for(const s of ['all',...cats]){ const b=document.createElement('button'); b.type='button'; b.textContent=s==='all'?'全部':s;
     b.setAttribute('aria-pressed',String(state.sub===s)); b.onclick=()=>{state.sub=s; renderSubs(); renderList(); ensureExtra(s);}; box.appendChild(b); }
 }
