@@ -246,7 +246,7 @@ body.hasTray{padding-bottom:120px}
       <div class="qrow"><input class="search" id="q" type="search" placeholder="搜尋郵票、郵戳、地名、圖案說明（例：桜）"><button class="btn" type="button" id="calT" aria-expanded="false">▸ 節日</button></div>
       <div class="cal" id="cal" hidden>
         <div class="calsh" role="group" aria-label="顯示"><button type="button" class="n" id="shN" aria-pressed="true">全國節日</button><button type="button" class="f" id="shF" aria-pressed="true">地方祭典</button></div>
-        <p class="hint" style="margin:0 0 6px">紅色是全國節日，藍色是風景印上有畫到的地方祭典。點「風景印 N 枚」看提到它的風景印，點關鍵字會帶入搜尋。</p>
+        <p class="hint" style="margin:0 0 6px">紅＝全國節日，藍＝風景印上畫到的地方祭典。點按鈕直接搜尋。</p>
         <ul class="soon" id="soon"></ul>
         <div class="mhead"><button type="button" id="mPrev" aria-label="上個月">◀</button><strong id="mTitle"></strong><button type="button" id="mNext" aria-label="下個月">▶</button><span class="hint">點有框的日期看詳細</span></div>
         <div class="mgrid" id="mgrid"></div>
@@ -1089,10 +1089,11 @@ const md2=s=>s.slice(5).replace('-','/').replace(/^0/,'').replace('/0','/');
 function festLine(f,when,extra){ return `<b class="fb">${escH(when)} ${escH(f.name)}</b>（${escH(f.pref.join('・'))}${escH(extra||'')}）<br><button class="fz" type="button" data-f="${escH(f.name)}">風景印 ${f.n} 枚</button>${kwBtns(f,'fkw')}`; }
 function rangeTxt(x){ return x.start===x.end?md2(x.start):md2(x.start)+'–'+md2(x.end); }
 function lineFor(x,extra){ return x.e.f?festLine(x.e.f,rangeTxt(x),extra):`<b>${escH(md2(x.d))} ${escH(x.e.name)}</b>（${escH(x.e.zh)}${escH(extra||'')}）<br>${kwBtns(x.e)}`; }
-function bindKw(box){ box.querySelectorAll('.kw').forEach(b=>b.onclick=async()=>{ FEST=null; $('q').value=b.dataset.k; if(state.country!=='jp') await setCountry('jp'); onSearch(); $('q').scrollIntoView({behavior:'smooth',block:'start'}); });
+const calGo=()=>{ if(!$('cal').hidden) $('calT').click(); $('q').scrollIntoView({behavior:'smooth',block:'start'}); };
+function bindKw(box){ box.querySelectorAll('.kw').forEach(b=>b.onclick=async()=>{ FEST=null; $('q').value=b.dataset.k; if(state.country!=='jp') await setCountry('jp'); onSearch(); calGo(); });
   box.querySelectorAll('.fz').forEach(b=>b.onclick=async()=>{ const f=FL.find(x=>x.name===b.dataset.f); if(!f) return;
     FEST={q:f.name.toLowerCase(),ids:new Set(f.ids)}; $('q').value=f.name; if(state.country!=='jp') await setCountry('jp');
-    state.sub='風景印'; setTab('mark'); onSearch(); $('q').scrollIntoView({behavior:'smooth',block:'start'}); }); }
+    state.sub='風景印'; setTab('mark'); onSearch(); calGo(); }); }
 let mOff=0, FL=[];
 function drawMonth(){ const m=new Date(T0.getFullYear(),T0.getMonth()+mOff,1), last=new Date(m.getFullYear(),m.getMonth()+1,0);
   $('mTitle').textContent=m.getFullYear()+' 年 '+(m.getMonth()+1)+' 月'; $('mPrev').disabled=mOff<=0; $('mNext').disabled=mOff>=11;
