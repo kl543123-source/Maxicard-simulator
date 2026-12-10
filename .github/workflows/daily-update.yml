@@ -48,6 +48,9 @@ jobs:
         continue-on-error: true
         timeout-minutes: 120
         run: python scripts/fuke_all/daily_news.py site "$TODAY" | tee -a $GITHUB_STEP_SUMMARY
+      - name: 地方祭典（重數風景印裡提到的祭典，不上網）
+        continue-on-error: true
+        run: python scripts/matsuri/build.py site | tee -a $GITHUB_STEP_SUMMARY
       - name: 更新說明文字
         run: python scripts/daily/update_meta.py site "$TODAY"
       - name: 存回 repo

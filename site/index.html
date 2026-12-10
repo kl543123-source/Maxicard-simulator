@@ -106,8 +106,20 @@ header.top p{margin:0;color:var(--muted);font-size:13px}
 .mgrid button.ev{border-color:#c0392b;color:#c0392b;font-weight:700;cursor:pointer}
 .mgrid button.today{outline:2px solid var(--accent)}
 .mgrid button.sel{background:#c0392b;color:#fff}
+.mgrid button.evf{border-color:#1f6fb2;color:#1f6fb2;font-weight:700;cursor:pointer}
+.mgrid button.ev.evf{border-color:#c0392b #1f6fb2 #1f6fb2 #c0392b}
+.mgrid button.evf.sel{background:#1f6fb2;color:#fff}
+.soon .fb,#daybox .fb,#approx .fb{color:#1f6fb2}
+.fz{font:inherit;font-size:12.5px;border:1px solid #1f6fb2;background:#1f6fb2;color:#fff;border-radius:999px;padding:1px 9px;margin:3px 3px 0 0;cursor:pointer}
+.kw.fkw{border-color:#1f6fb2;color:#1f6fb2}
+.calsh{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 6px}
+.calsh button{font:inherit;font-size:12.5px;border:1px solid var(--line);background:var(--panel);color:var(--muted);border-radius:999px;padding:2px 10px;cursor:pointer}
+.calsh button[aria-pressed="true"].n{border-color:#c0392b;color:#c0392b;font-weight:700}
+.calsh button[aria-pressed="true"].f{border-color:#1f6fb2;color:#1f6fb2;font-weight:700}
+.csub{font-size:12px;color:var(--muted);margin:6px 0 2px}
 .mgrid .ename{display:block;font-size:9.5px;font-weight:400;line-height:1.1;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;padding:0 2px}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .soon b,:root:not([data-theme="light"]) #daybox b,:root:not([data-theme="light"]) .kw,:root:not([data-theme="light"]) .mgrid button.ev{color:#ff8a7a;border-color:#ff8a7a}}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .soon b.fb,:root:not([data-theme="light"]) #daybox b.fb,:root:not([data-theme="light"]) #approx b.fb,:root:not([data-theme="light"]) .kw.fkw,:root:not([data-theme="light"]) .mgrid button.evf{color:#7ab8f0;border-color:#7ab8f0}:root:not([data-theme="light"]) .fz{background:#2b6fae;border-color:#2b6fae}}
 .tray{position:fixed;left:0;right:0;bottom:0;z-index:15;background:var(--panel);border-top:1px solid var(--line);box-shadow:0 -4px 16px rgba(0,0,0,.12);display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:8px max(16px,env(safe-area-inset-left,0px)) calc(8px + env(safe-area-inset-bottom,0px))}
 .trayThumbs{display:flex;gap:6px;overflow-x:auto;max-width:100%}
 .trayThumbs img{width:44px;height:44px;object-fit:contain;background:var(--panel-2);border-radius:6px;cursor:pointer;flex:none}
@@ -235,11 +247,13 @@ body.hasTray{padding-bottom:120px}
       <div class="years" id="fprefs" role="group" aria-label="都道府縣" hidden><label>都道府縣 <select id="fpref"></select></label></div>
       <div class="qrow"><input class="search" id="q" type="search" placeholder="搜尋郵票、郵戳、地名、圖案說明（例：桜）"><button class="btn" type="button" id="calT" aria-expanded="false">▸ 節日</button></div>
       <div class="cal" id="cal" hidden>
-        <p class="hint" style="margin:0 0 6px">未來一個月的日本節日，點紅色關鍵字會帶入搜尋。</p>
+        <div class="calsh" role="group" aria-label="顯示"><button type="button" class="n" id="shN" aria-pressed="true">全國節日</button><button type="button" class="f" id="shF" aria-pressed="true">地方祭典</button></div>
+        <p class="hint" style="margin:0 0 6px">紅＝全國節日，藍＝風景印上畫到的地方祭典。點按鈕直接搜尋。</p>
         <ul class="soon" id="soon"></ul>
-        <div class="mhead"><button type="button" id="mPrev" aria-label="上個月">◀</button><strong id="mTitle"></strong><button type="button" id="mNext" aria-label="下個月">▶</button><span class="hint">點紅框日期看關鍵字</span></div>
+        <div class="mhead"><button type="button" id="mPrev" aria-label="上個月">◀</button><strong id="mTitle"></strong><button type="button" id="mNext" aria-label="下個月">▶</button><span class="hint">點有框的日期看詳細</span></div>
         <div class="mgrid" id="mgrid"></div>
         <div id="daybox" style="margin-top:8px;font-size:13px"></div>
+        <div id="approx" style="margin-top:8px;font-size:13px"></div>
       </div>
       <p class="hint" style="margin:0">點圖選取（可多選），下方會出現「放上明信片」「試搭」。全張點了會開裁切；右上 i 看說明與原始頁面。</p>
       <div class="ratiobar" id="shareBar" hidden><span id="shareMsg"></span><button class="btn primary" type="button" id="shareBtn">分享給大家</button></div>
@@ -1002,7 +1016,7 @@ function renderList(){
   const q=$('q').value.trim().toLowerCase(), list=$('list'); list.textContent='';
   if(!DATA[state.country].ready){ list.innerHTML='<p class="empty">圖庫載入中…</p>'; return; }
   if(!q && state.tab==='stamp' && loadingYear){ list.innerHTML='<p class="empty">載入中…</p>'; return; }
-  const match=c=>!q||[c.name,c.variant,c.loc,c.desc,c.kw,c.start,c.cat,c.office,c.pref].join(' ').toLowerCase().includes(q);
+  const match=c=>!q||(festOn(q)?FEST.ids.has(c.id):qHas([c.name,c.variant,c.loc,c.desc,c.kw,c.start,c.cat,c.office,c.pref].join(' ').toLowerCase(),q));
   const sortF=(a,b)=>(a.cat==='風景印')-(b.cat==='風景印') || (!!b.end&&a.cat==='風景印'&&b.cat==='風景印'&&!!a.end? (a.end||'').localeCompare(b.end||''):0) || jpOrder(a,b) || (b.start||'').localeCompare(a.start||'') || (a.cat===b.cat ? isSheet(b)-isSheet(a) : 0);
   let any=false;
   for(const t of [state.tab]){
@@ -1055,34 +1069,69 @@ $('trayTry').onclick=async()=>{ const L=[...SEL.values()], S=L.filter(c=>c.type=
 $('tryPrev').onclick=()=>{ if(!TRY) return; TRY.i=(TRY.i-1+TRY.list.length)%TRY.list.length; tryShow(); };
 $('tryNext').onclick=()=>{ if(!TRY) return; TRY.i=(TRY.i+1)%TRY.list.length; tryShow(); };
 $('tryDone').onclick=()=>{ if(!TRY) return; remember(TRY.list[TRY.i]); TRY=null; $('tryBar').hidden=true; renderTray(); toast('已確定放上'); };
-// ---------- 日本節日提醒 (jp/events.json) ----------
-let EV=[]; const pad2=n=>String(n).padStart(2,'0'); const ymd=d=>d.getFullYear()+'-'+pad2(d.getMonth()+1)+'-'+pad2(d.getDate());
+// ---------- 日本節日提醒：全國節日 (jp/events.json) + 地方祭典 (jp/matsuri.json，只收風景印說明有提到的) ----------
+let EV=[], APX=[], FEST=null; const pad2=n=>String(n).padStart(2,'0'); const ymd=d=>d.getFullYear()+'-'+pad2(d.getMonth()+1)+'-'+pad2(d.getDate());
 const T0=(()=>{const n=new Date(new Date().toLocaleString('en-US',{timeZone:'Asia/Taipei'}));n.setHours(0,0,0,0);return n})();
-function occ(e,y){ let md=null;
-  if(e.date) md=e.date; else if(e.fixed) md=e.fixed[y]; else if(e.nth){ const [m,n,w]=e.nth, d=new Date(y,m-1,1); const off=(w-d.getDay()+7)%7; md=pad2(m)+'-'+pad2(1+off+7*(n-1)); }
-  return md?y+'-'+md:null; }
-function eventsIn(a,b){ const out=[]; for(let y=a.getFullYear();y<=b.getFullYear();y++) for(const e of EV){ const d=occ(e,y); if(!d) continue;
-  for(let i=0;i<(e.days||1);i++){ const x=new Date(d+'T00:00'); x.setDate(x.getDate()+i); const s=ymd(x); if(s>=ymd(a)&&s<=ymd(b)) out.push({d:s,e,first:i===0}); } }
-  return out.sort((p,q)=>p.d.localeCompare(q.d)); }
+// search text may hold alternatives split by ｜ ; FEST = festival picked on the calendar (search box shows its name, list shows the 風景印 that mention it)
+const qHas=(s,q)=>q.split('｜').some(p=>(p=p.trim())&&s.includes(p));
+const festOn=q=>!!FEST&&FEST.q===q;
+let calShow={n:true,f:true}; try{ const v=JSON.parse(localStorage.getItem('maxicard.calShow')||'null'); if(v) calShow=Object.assign(calShow,v); }catch{}
+function occ(e,y){ if(e.years&&!e.years.includes(y)) return null; let md=null;
+  if(e.date) md=e.date; else if(e.fixed) md=e.fixed[y];
+  else if(e.nth){ const [m,n,w]=e.nth; if(n<0){ const L=new Date(y,m,0); md=pad2(m)+'-'+pad2(L.getDate()-((L.getDay()-w+7)%7)); }
+    else { const d=new Date(y,m-1,1); const off=(w-d.getDay()+7)%7; md=pad2(m)+'-'+pad2(1+off+7*(n-1)); } }
+  if(!md) return null; if(!e.off) return y+'-'+md;
+  const x=new Date(y+'-'+md+'T00:00'); x.setDate(x.getDate()+e.off); return ymd(x); }
+function eventsIn(a,b){ const out=[]; for(let y=a.getFullYear();y<=b.getFullYear();y++) for(const e of EV){ if(!(e.f?calShow.f:calShow.n)) continue; const d=occ(e,y); if(!d) continue;
+  const end=new Date(d+'T00:00'); end.setDate(end.getDate()+(e.days||1)-1);
+  for(let i=0;i<(e.days||1);i++){ const x=new Date(d+'T00:00'); x.setDate(x.getDate()+i); const s=ymd(x); if(s>=ymd(a)&&s<=ymd(b)) out.push({d:s,e,first:i===0||s===ymd(a),start:d,end:ymd(end)}); } }
+  return out.sort((p,q)=>p.d.localeCompare(q.d)||(!!p.e.f-!!q.e.f)); }
+// festivals whose date is only known roughly (約8月上旬): listed per month, not on a day
+function approxIn(y,m){ return calShow.f?APX.filter(a=>a.m===m&&(!a.years||a.years.includes(y))):[]; }
 const escH=s=>String(s||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-function kwBtns(e){ return e.kw.map(k=>`<button class="kw" type="button" data-k="${escH(k)}">${escH(k)}</button>`).join(''); }
-function bindKw(box){ box.querySelectorAll('.kw').forEach(b=>b.onclick=async()=>{ $('q').value=b.dataset.k; if(state.country!=='jp') await setCountry('jp'); onSearch(); $('q').scrollIntoView({behavior:'smooth',block:'start'}); }); }
-let mOff=0;
+function kwBtns(e,cls){ return e.kw.map(k=>`<button class="kw${cls?' '+cls:''}" type="button" data-k="${escH(k)}">${escH(k)}</button>`).join(''); }
+const md2=s=>s.slice(5).replace('-','/').replace(/^0/,'').replace('/0','/');
+function festLine(f,when,extra){ return `<b class="fb">${escH(when)} ${escH(f.name)}</b>（${escH(f.pref.join('・'))}${escH(extra||'')}）<br><button class="fz" type="button" data-f="${escH(f.name)}">風景印 ${f.n} 枚</button>${kwBtns(f,'fkw')}`; }
+function rangeTxt(x){ return x.start===x.end?md2(x.start):md2(x.start)+'–'+md2(x.end); }
+function lineFor(x,extra){ return x.e.f?festLine(x.e.f,rangeTxt(x),extra):`<b>${escH(md2(x.d))} ${escH(x.e.name)}</b>（${escH(x.e.zh)}${escH(extra||'')}）<br>${kwBtns(x.e)}`; }
+const calGo=()=>{ if(!$('cal').hidden) $('calT').click(); $('q').scrollIntoView({behavior:'smooth',block:'start'}); };
+function bindKw(box){ box.querySelectorAll('.kw').forEach(b=>b.onclick=async()=>{ FEST=null; $('q').value=b.dataset.k; if(state.country!=='jp') await setCountry('jp'); onSearch(); calGo(); });
+  box.querySelectorAll('.fz').forEach(b=>b.onclick=async()=>{ const f=FL.find(x=>x.name===b.dataset.f); if(!f) return;
+    FEST={q:f.name.toLowerCase(),ids:new Set(f.ids)}; $('q').value=f.name; if(state.country!=='jp') await setCountry('jp');
+    state.sub='風景印'; setTab('mark'); onSearch(); calGo(); }); }
+let mOff=0, FL=[];
 function drawMonth(){ const m=new Date(T0.getFullYear(),T0.getMonth()+mOff,1), last=new Date(m.getFullYear(),m.getMonth()+1,0);
   $('mTitle').textContent=m.getFullYear()+' 年 '+(m.getMonth()+1)+' 月'; $('mPrev').disabled=mOff<=0; $('mNext').disabled=mOff>=11;
   const ev=eventsIn(m,last), by={}; ev.forEach(x=>(by[x.d]=by[x.d]||[]).push(x));
   let h=['日','一','二','三','四','五','六'].map(w=>`<div class="w">${w}</div>`).join('')+'<div></div>'.repeat(m.getDay());
-  for(let d=1;d<=last.getDate();d++){ const s=m.getFullYear()+'-'+pad2(m.getMonth()+1)+'-'+pad2(d), L=by[s];
-    h+=`<button type="button" data-d="${s}" class="${L?'ev':''}${s===ymd(T0)?' today':''}">${d}${L?`<span class="ename">${escH(L[0].e.zh)}</span>`:''}</button>`; }
+  for(let d=1;d<=last.getDate();d++){ const s=m.getFullYear()+'-'+pad2(m.getMonth()+1)+'-'+pad2(d), L=by[s]||[], nat=L.find(x=>!x.e.f), fe=L.filter(x=>x.e.f);
+    const lab=nat?nat.e.zh:(fe.length?fe[0].e.name+(fe.length>1?' 等'+fe.length:''):'');
+    h+=`<button type="button" data-d="${s}" class="${nat?'ev':''}${fe.length?' evf':''}${s===ymd(T0)?' today':''}">${d}${lab?`<span class="ename">${escH(lab)}</span>`:''}</button>`; }
   $('mgrid').innerHTML=h; $('daybox').textContent='';
-  $('mgrid').querySelectorAll('button.ev').forEach(b=>b.onclick=()=>{ $('mgrid').querySelectorAll('.sel').forEach(x=>x.classList.remove('sel')); b.classList.add('sel');
-    $('daybox').innerHTML=by[b.dataset.d].map(x=>`<div><b>${escH(b.dataset.d.slice(5).replace('-','/'))} ${escH(x.e.name)}</b>（${escH(x.e.zh)}）<br>${kwBtns(x.e)}</div>`).join(''); bindKw($('daybox')); }); }
-async function initCal(){ try{ EV=await (await fetch('jp/events.json')).json(); }catch{ return; }
-  const end=new Date(T0); end.setDate(end.getDate()+31);
-  const soon=eventsIn(T0,end).filter(x=>x.first);
-  $('soon').innerHTML=soon.length?soon.map(x=>{ const days=Math.round((new Date(x.d+'T00:00')-T0)/864e5);
-    return `<li><b>${escH(x.d.slice(5).replace('-','/'))} ${escH(x.e.name)}</b>（${escH(x.e.zh)}，${days?'還有 '+days+' 天':'今天'}）<br>${kwBtns(x.e)}</li>`; }).join(''):'<li class="muted">未來一個月沒有登錄的節日。</li>';
-  bindKw($('soon')); drawMonth(); }
+  $('mgrid').querySelectorAll('button.ev,button.evf').forEach(b=>b.onclick=()=>{ $('mgrid').querySelectorAll('.sel').forEach(x=>x.classList.remove('sel')); b.classList.add('sel');
+    $('daybox').innerHTML=by[b.dataset.d].map(x=>`<div style="margin-bottom:6px">${lineFor(x)}</div>`).join(''); bindKw($('daybox')); });
+  const ap=approxIn(m.getFullYear(),m.getMonth()+1);
+  $('approx').innerHTML=ap.length?`<details><summary class="csub" style="cursor:pointer">這個月舉辦、日期每年不固定的祭典（${ap.length}）</summary>`+ap.map(a=>`<div style="margin:6px 0">${festLine(a.f,a.label)}</div>`).join('')+'</details>':'';
+  bindKw($('approx')); }
+function drawSoon(){ const end=new Date(T0); end.setDate(end.getDate()+31);
+  const soon=eventsIn(T0,end).filter(x=>x.first), li=x=>{ const days=Math.round((new Date(x.d+'T00:00')-T0)/864e5); return `<li>${lineFor(x,days?'，還有 '+days+' 天':(x.d===x.start?'，今天':'，進行中'))}</li>`; };
+  const nat=soon.filter(x=>!x.e.f), fe=soon.filter(x=>x.e.f), seen=new Set(), ap=[];
+  for(const d=new Date(T0.getFullYear(),T0.getMonth(),1);d<=end;d.setMonth(d.getMonth()+1)) for(const a of approxIn(d.getFullYear(),d.getMonth()+1)){
+    const y=d.getFullYear(), mo=d.getMonth(), ps=new Date(y,mo,a.p?[1,11,21][a.p-1]:1), pe=a.p&&a.p<3?new Date(y,mo,a.p*10):new Date(y,mo+1,0);
+    if(!seen.has(a.f.name)&&ps<=end&&pe>=T0){ seen.add(a.f.name); ap.push(a); } }
+  let h='';
+  if(calShow.n) h+=`<li class="csub">全國節日</li>`+(nat.length?nat.map(li).join(''):'<li class="muted">未來一個月沒有登錄的節日。</li>');
+  if(calShow.f) h+=`<li class="csub">地方祭典</li>`+(fe.length||ap.length?fe.map(li).join('')+ap.map(a=>`<li>${festLine(a.f,a.label)}</li>`).join(''):'<li class="muted">未來一個月沒有風景印上的祭典。</li>');
+  $('soon').innerHTML=h; bindKw($('soon')); }
+function redrawCal(){ $('shN').setAttribute('aria-pressed',String(calShow.n)); $('shF').setAttribute('aria-pressed',String(calShow.f)); drawSoon(); drawMonth(); }
+async function initCal(){ let nat, fest=[]; try{ nat=await (await fetch('jp/events.json')).json(); }catch{ return; }
+  try{ fest=await (await fetch('jp/matsuri.json')).json(); }catch{}
+  FL=fest; EV=nat.slice(); APX=[];
+  for(const f of fest) for(const r of f.when){ if(r.approx) APX.push({m:r.m,p:r.p,label:r.approx,years:r.years,f});
+    else EV.push({name:f.name,date:r.md,nth:r.nth,off:r.off,days:r.days,years:r.years,f}); }
+  redrawCal(); }
+$('shN').onclick=()=>{ calShow.n=!calShow.n; if(!calShow.n&&!calShow.f) calShow.f=true; try{ localStorage.setItem('maxicard.calShow',JSON.stringify(calShow)); }catch{} redrawCal(); };
+$('shF').onclick=()=>{ calShow.f=!calShow.f; if(!calShow.n&&!calShow.f) calShow.n=true; try{ localStorage.setItem('maxicard.calShow',JSON.stringify(calShow)); }catch{} redrawCal(); };
 $('mPrev').onclick=()=>{mOff--;drawMonth()}; $('mNext').onclick=()=>{mOff++;drawMonth()};
 $('calT').onclick=()=>{ const open=$('cal').hidden; $('cal').hidden=!open; $('calT').setAttribute('aria-expanded',String(open)); $('calT').textContent=(open?'▾':'▸')+' 節日';
   if(open&&!EV.length) initCal(); try{ localStorage.setItem('maxicard.calOpen',open?'1':''); }catch{} };
@@ -1100,7 +1149,7 @@ async function kitteDbLoad(){ if(KDB.all||KDB.loading) return; KDB.loading=true;
     for(const e of idx){ const L=await (await fetch(e.file)).json(); for(const x of L) A=A.concat(kitteEntries(x).map(c=>Object.assign(c,{_s:[x.name,x.kw,x.desc].join(' ').toLowerCase()}))); }
     KDB.all=A; }catch{}
   KDB.loading=false; if(state.country==='jp'&&state.tab==='stamp') renderList(); }
-function kitteDbSearch(q){ if(!KDB.all){ kitteDbLoad(); return []; } return KDB.all.filter(c=>c._s.includes(q)); }
+function kitteDbSearch(q){ if(!KDB.all){ kitteDbLoad(); return []; } return KDB.all.filter(c=>qHas(c._s,q)); }
 async function addMyKitte(c){ const my=await loadStore('maxicard.myKitte',[]); if(my.some(x=>x.id===c.id)) return;
   const e=Object.assign({},c,{mine:true}); delete e._s; my.push(e); await saveStore('maxicard.myKitte',my);
   if(!DATA.jp.catalog.some(x=>x.id===c.id)) DATA.jp.catalog.push(e); else DATA.jp.catalog.find(x=>x.id===c.id).mine=true;
@@ -1119,7 +1168,8 @@ async function fukeDbLoad(){ if(FDB.all||FDB.loading) return; FDB.loading=true;
     FDB.all=Object.values(FDB.data).flat(); }catch{}
   FDB.loading=false; if(state.country==='jp') renderList(); }
 function fukeDbSearch(q){ if(!FDB.all){ fukeDbLoad(); return []; }
-  return FDB.all.filter(x=>[x.name,x.addr,x.desc,x.pref].join(' ').toLowerCase().includes(q)); }
+  if(festOn(q)) return FDB.all.filter(x=>FEST.ids.has(x.id));
+  return FDB.all.filter(x=>qHas([x.name,x.addr,x.desc,x.pref].join(' ').toLowerCase(),q)); }
 async function addMyFuke(c){ const my=await loadStore('maxicard.myFuke',[]); if(my.some(x=>x.id===c.id)) return;
   my.push(c); await saveStore('maxicard.myFuke',my); if(!catalog.some(x=>x.id===c.id)) DATA.jp.catalog.push(c); bc&&bc.postMessage('myFuke'); }
 if(bc) bc.addEventListener('message',async e=>{ if(e.data!=='myFuke'||!DATA.jp._ex||!DATA.jp._ex['風景印']) return;
