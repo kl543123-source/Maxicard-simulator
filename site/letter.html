@@ -296,9 +296,15 @@ function jdate(d){ const m=(d||'').match(/^\d{4}-(\d\d)-(\d\d)/); return m ? (+m
 function intlPhone(p){ p=(p||'').trim(); return /^0\d/.test(p) ? '+886 '+p.replace(/^0/,'').replace(/[-\s]/g,'') : p; }
 const TODAY=new Date().toLocaleDateString('sv',{timeZone:'Asia/Taipei'});
 let jpCat={kogata:[],fuke:[]}, jpP=null;
+// 風景印 offer list: this browser's own 風景印 (maxicard.myFuke) + the owner's 「我挑的」 (only when the owner's GitHub key is in this browser)
+async function fukeList(){ const m=new Map((await loadStore('maxicard.myFuke',[])).map(x=>[x.id,x]));
+  let tok=''; try{ tok=localStorage.getItem('maxicard.ghToken')||''; }catch{}
+  if(tok) try{ const r=await fetch('https://api.github.com/repos/kl543123-source/Maxicard-simulator/contents/data-src/owner-picks.json?ref=main',{headers:{Authorization:'Bearer '+tok,Accept:'application/vnd.github.raw+json'},cache:'no-store'});
+    if(r.ok) for(const e of ((await r.json()).marks||[])) if(e.cat==='風景印'&&!m.has(e.id)) m.set(e.id,e); }catch{}
+  return [...m.values()].filter(x=>x.cat==='風景印'); }
 function loadJP(){ return jpP||(jpP=Promise.all([
   fetch('jp/marks.json').then(r=>r.json()).then(m=>{ jpCat.kogata=m.filter(x=>!x.nomail&&((x.deadline||x.end||'9')>=TODAY)).sort((a,b)=>(a.deadline||a.end).localeCompare(b.deadline||b.end)); }),
-  fetch('jp/fuke.json').then(r=>r.json()).then(m=>{ jpCat.fuke=m.sort((a,b)=>a.loc.localeCompare(b.loc)); })
+  fukeList().then(m=>{ jpCat.fuke=m.sort((a,b)=>(a.loc||'').localeCompare(b.loc||'')); })
 ]).then(()=>{ let ch=false; draft.cols.forEach(c=>{ const m=markOf(c); if(isJP(c)&&m&&m.country==='jp'&&!c.addr){ setJPMark(c,m); ch=true; } }); if(ch){ save(); renderAll(); } else renderCols(); }).catch(()=>{ jpP=null; })); }
 const jpFind = m => [...jpCat.kogata,...jpCat.fuke].find(x=>x.id===m.id) || [...jpCat.kogata,...jpCat.fuke].find(x=>x.name===m.name&&(x.loc||'')===(m.loc||''));
 // Offices confirmed from the user's own address labels. Anything else is parsed from the postmark's 「郵件請寄」 text,

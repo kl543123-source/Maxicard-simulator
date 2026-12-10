@@ -81,6 +81,8 @@ header.top p{margin:0;color:var(--muted);font-size:13px}
 .tile .ck{position:absolute;left:4px;top:4px;width:22px;height:22px;border-radius:50%;background:var(--accent);color:var(--accent-ink);font-size:13px;display:none;place-items:center}
 .tile.on .ck{display:grid}
 .tile .inf{position:absolute;right:8px;top:8px;width:24px;height:24px;border-radius:50%;border:1px solid var(--line);background:var(--panel);color:var(--muted);font:italic 600 13px Georgia,serif;cursor:pointer;padding:0}
+.tile .pk{position:absolute;right:8px;top:38px;width:24px;height:24px;border-radius:50%;border:1px solid var(--line);background:var(--panel);color:var(--muted);font-size:14px;line-height:1;cursor:pointer;padding:0}
+.tile .pk.on{color:#c98a00;border-color:#c98a00}
 .tile .t{font-weight:500;font-size:12.5px;line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
 .tile.open .t{display:block}
 .tile.open .thumb{max-width:220px;margin:0 auto}
@@ -315,12 +317,12 @@ body.hasTray{padding-bottom:120px}
     </div>
 
     <details class="foot" id="ownerBox"><summary style="cursor:pointer">擁有者設定</summary>
-      <p style="margin:6px 0">網站擁有者貼上 GitHub 金鑰後，裁切清單會出現「分享給大家」。金鑰只存在這個瀏覽器。</p>
+      <p style="margin:6px 0">網站擁有者貼上 GitHub 金鑰後，裁切清單會出現「分享給大家」，日本郵戳右上角會出現 ☆（加入/移出「我挑的」）。金鑰只存在這個瀏覽器。</p>
       <div class="mmrow"><input type="password" id="ghTok" placeholder="github_pat_…" style="flex:1;min-width:0;border:1px solid var(--line);background:var(--panel-2);border-radius:6px;padding:5px 8px"><button class="btn" type="button" id="ghSave">儲存</button><button class="btn" type="button" id="ghClear">清除</button></div>
     </details>
     <p class="notice">本工具僅供個人模擬極限片構圖之非營利用途。郵票、郵戳圖案著作權屬中華郵政股份有限公司、日本郵便株式會社及各原權利人所有，圖片取自中華郵政全球資訊網、日本郵便網站並降低解析度，請勿用於商業用途、印製或重製販售。如權利人認為不宜使用，請來信告知，將立即移除。</p>
     <p class="foot" id="footTw">台灣資料抓自中華郵政全球資訊網的郵票寶藏、臨時郵局戳圖與紀念戳圖。<span id="metaText">郵票收錄 2021-12 以後發行的，郵戳收錄近一個月的。</span>郵票尺寸取自網頁標示的票幅；聯票是由整排圖片平均裁切成單枚，位置可能略有偏差。郵戳尺寸取自戳圖上標示的「郵戳尺寸」，沒有標示的先以 36 mm 估算。</p>
-    <p class="foot" id="footJp" hidden>日本資料抓自日本郵便網站。<span id="metaTextJp">特殊切手收錄近一年發行的，小型印收錄郵寄截止日還沒過的，風景印只收部分郵局。</span>特殊切手以全張圖片依說明書標示的全張尺寸放入，點選後可用「裁切單枚」框出想要的那一枚，尺寸會自動換算成實際毫米。小型印官網沒有標尺寸，圓形先以直徑 32 mm、變形以長邊 32 mm 估算；風景印以直徑 36 mm 估算，請依實物調整。每項都附原始頁面連結。</p>
+    <p class="foot" id="footJp" hidden>日本資料抓自日本郵便網站。<span id="metaTextJp">特殊切手收錄近一年發行的，小型印收錄郵寄截止日還沒過的，風景印收錄全國郵局。</span>特殊切手以全張圖片依說明書標示的全張尺寸放入，點選後可用「裁切單枚」框出想要的那一枚，尺寸會自動換算成實際毫米。小型印官網沒有標尺寸，圓形先以直徑 32 mm、變形以長邊 32 mm 估算；風景印以直徑 36 mm 估算，請依實物調整。每項都附原始頁面連結。</p>
   </aside>
 </div>
 
@@ -908,6 +910,7 @@ function renderShareBar(){
   if(bar.hidden) return;
   $('shareMsg').textContent = `你有 ${n} 枚自己裁的${r?`、${r} 枚要隱藏的`:''}還沒分享。分享後大家打開網頁都會看到。`;
 }
+function unb64utf8(b){ return new TextDecoder().decode(Uint8Array.from(atob(b.replace(/\n/g,'')),c=>c.charCodeAt(0))); }
 function b64utf8(str){ const u=new TextEncoder().encode(str); let s=''; for(let i=0;i<u.length;i+=0x8000) s+=String.fromCharCode.apply(null,u.subarray(i,i+0x8000)); return btoa(s); }
 async function shareCropsGH(){
   const b=$('shareBtn'), tok=ghToken(), H={Authorization:'Bearer '+tok,Accept:'application/vnd.github+json'};
@@ -961,9 +964,9 @@ $('ghTok').value=ghToken()?'••••••••':'';
 $('ghSave').onclick=async()=>{ const v=$('ghTok').value.trim(); if(!v||v.startsWith('•')) return;
   try{ const r=await fetch('https://api.github.com/repos/'+GH_REPO,{headers:{Authorization:'Bearer '+v}}); const j=await r.json();
     if(!r.ok||!(j.permissions&&j.permissions.push)){ toast('這把金鑰不能寫入這個網站的 repo'); return; }
-    localStorage.setItem(LSK,v); $('ghTok').value='••••••••'; toast('已儲存，之後可以「分享給大家」'); renderShareBar(); }
+    localStorage.setItem(LSK,v); $('ghTok').value='••••••••'; toast('已儲存，之後可以「分享給大家」'); renderShareBar(); loadPicks(); }
   catch{ toast('無法連到 GitHub，請稍後再試'); } };
-$('ghClear').onclick=()=>{ try{ localStorage.removeItem(LSK); }catch{} $('ghTok').value=''; toast('已清除金鑰'); renderShareBar(); };
+$('ghClear').onclick=()=>{ try{ localStorage.removeItem(LSK); }catch{} $('ghTok').value=''; toast('已清除金鑰'); renderShareBar(); clearPicks(); };
 if(window.claude&&window.claude.use){ window.claude.use('artifact').then(a=>{ artNs=a; renderShareBar(); }).catch(()=>{}); }
 
 // ---------- catalog ----------
@@ -1005,6 +1008,8 @@ function tileFor(c,o={}){
   const info=document.createElement('button'); info.type='button'; info.className='inf'; info.textContent='i'; info.setAttribute('aria-label','說明');
   const t=document.createElement('div'); t.className='t'; t.textContent=o.label||(c.name+(c.variant?' '+c.variant:''));
   el.append(th,info,t,chipsFor(c));
+  if(state.country==='jp'&&canPick(c)&&ghToken()){ const on=PICKS.has(c.id), pk=document.createElement('button'); pk.type='button'; pk.className='pk'+(on?' on':'');
+    pk.textContent=on?'★':'☆'; pk.title=on?'移出我挑的':'加入我挑的'; pk.setAttribute('aria-label',pk.title); pk.onclick=e=>{ e.stopPropagation(); togglePick(c); }; el.appendChild(pk); }
   info.onclick=e=>{ e.stopPropagation(); const d=el.querySelector('.det'); if(d){ d.remove(); el.classList.remove('open'); } else { el.appendChild(detailsFor(c,o.extra)); el.classList.add('open'); } };
   const go=()=>{ if(isSheet(c)){ if(c.kdb) addMyKitte(c); openCropFromEntry(c); return; } toggleSel(c); };
   el.onclick=go; el.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault(); go();}};
@@ -1024,7 +1029,8 @@ function renderList(){
     if(t==='stamp') rows=rows.filter(c=>state.year==='mine'?c.mine:(q||state.year==='all'||c.start.slice(0,4)===state.year));
     else if(!q&&state.country==='jp'&&state.sub==='風景印'&&state.fpref!=='mine'&&FDB.data[state.fpref]){ const mine=new Map(rows.map(c=>[c.id,c]));
       rows=FDB.data[state.fpref].map(c=>mine.get(c.id)||c).sort((a,b)=>!!b.end-!!a.end||(a.end||'').localeCompare(b.end||'')||a.name.localeCompare(b.name,'ja')); }
-    else rows=rows.filter(c=>state.sub==='all'||c.cat===state.sub);
+    else if(state.sub==='picked') rows=rows.filter(c=>PICKS.has(c.id));
+    else rows=rows.filter(c=>(state.sub==='all'||c.cat===state.sub)&&!(state.sub==='風景印'&&state.fpref==='mine'&&ghToken()&&!PICKS.has(c.id)));
     const browsing=!q&&t==='mark'&&state.country==='jp'&&state.sub==='風景印'&&state.fpref!=='mine'&&FDB.data[state.fpref];
     if(!browsing) rows=rows.filter(match).sort(sortF);
     let hits=[];
@@ -1038,7 +1044,11 @@ function renderList(){
     else list.appendChild(grid);
     if(rows.length||hits.length) any=true;
   }
-  if(!any){ head(list, q&&state.country==='jp'&&(KDB.loading||FDB.loading)?'正在搜尋資料庫…':'找不到符合的項目。','empty'); }
+  if(!any){ const jm=!q&&state.country==='jp'&&state.tab==='mark';
+    head(list, q&&state.country==='jp'&&(KDB.loading||FDB.loading)?'正在搜尋資料庫…'
+      : jm&&state.sub==='picked'? (PK.ready?'還沒有挑選。在小型印或風景印右上角按 ☆，就會加進「我挑的」。':PK.err?'「我挑的」載入失敗，請檢查頁尾「擁有者設定」的金鑰。':'載入中…')
+      : jm&&state.sub==='風景印'&&state.fpref==='mine'? (ghToken()?(PK.ready?'還沒有挑選風景印。選都道府縣或搜尋，在風景印右上角按 ☆ 加入。':'載入中…'):'還沒有加入的風景印。從上面選都道府縣瀏覽或直接搜尋；放上明信片的風景印會自動加到這裡。')
+      : '找不到符合的項目。','empty'); }
 }
 // ---------- tray + try-on ----------
 function renderTray(){
@@ -1138,7 +1148,7 @@ $('calT').onclick=()=>{ const open=$('cal').hidden; $('cal').hidden=!open; $('ca
 function onSearch(){ const q=$('q').value.trim(); if(q){ ensureMarks(); if(state.country==='jp') ensureExtra('all'); } renderList(); }
 function setTab(t){state.tab=t; $('tabStamp').setAttribute('aria-selected',String(t==='stamp')); $('tabMark').setAttribute('aria-selected',String(t==='mark')); $('years').hidden=t!=='stamp'; renderSubs(); renderList(); if(t==='mark'){ ensureMarks(); ensureExtra(state.sub); }}
 // postmark categories kept in their own file, loaded only when that category (or 全部) is picked
-const EXTRA={jp:{'風景印':'fuke.json'}};
+const EXTRA={jp:{'風景印':null}}; // 風景印 list = this browser's own picks (myFuke) + the owner's 「我挑的」; prefectures load from jp/fuke/
 // 切手資料庫 (jp/kitte/YYYY.json, 1997-): each issue has sheets; placeable ones become catalog entries. Picks kept in IndexedDB 'maxicard.myKitte'.
 function kitteEntries(x){ return (x.sheets||[]).filter(s=>s.mmW).map((s,i,a)=>({id:s.id,type:'stamp',country:'jp',cat:x.cat,name:x.name,start:x.start,src:x.src,kdb:true,
   variant:s.single?'單枚':(a.length>1?'全張 '+(i+1):'全張'),mmW:s.mmW,mmH:s.mmH,size:s.mmW+' × '+s.mmH+' mm',sizeKnown:true,sheet:!s.single,round:!!s.round,
@@ -1174,33 +1184,77 @@ async function addMyFuke(c){ const my=await loadStore('maxicard.myFuke',[]); if(
   my.push(c); await saveStore('maxicard.myFuke',my); if(!catalog.some(x=>x.id===c.id)) DATA.jp.catalog.push(c); bc&&bc.postMessage('myFuke'); }
 if(bc) bc.addEventListener('message',async e=>{ if(e.data!=='myFuke'||!DATA.jp._ex||!DATA.jp._ex['風景印']) return;
   const my=await loadStore('maxicard.myFuke',[]), ids=new Set(my.map(x=>x.id));
-  DATA.jp.catalog=DATA.jp.catalog.filter(x=>!(x.pref&&x.cat==='風景印'&&!ids.has(x.id)));
+  DATA.jp.catalog=DATA.jp.catalog.filter(x=>!(x.pref&&x.cat==='風景印'&&!ids.has(x.id)&&!PICKS.has(x.id)));
   const have=new Set(DATA.jp.catalog.map(x=>x.id)); DATA.jp.catalog.push(...my.filter(x=>!have.has(x.id)));
   if(state.country==='jp'){ catalog=DATA.jp.catalog; updTabs(); renderList(); } });
 function ensureExtra(s){ const C=state.country, D=DATA[C], ex=EXTRA[C]||{}; D._ex=D._ex||{};
   const want=s==='all'?Object.keys(ex):(ex[s]?[s]:[]);
   return Promise.all(want.map(cat=>{ if(D._ex[cat]) return D._ex[cat];
-    return D._ex[cat]=fetch(C+'/'+ex[cat]).then(r=>r.json()).then(async m=>{ D.catalog.push(...m);
+    return D._ex[cat]=(ex[cat]?fetch(C+'/'+ex[cat]).then(r=>r.json()):Promise.resolve([])).then(async m=>{ D.catalog.push(...m);
         if(cat==='風景印'){ const my=await loadStore('maxicard.myFuke',[]); const have=new Set(D.catalog.map(x=>x.id)); D.catalog.push(...my.filter(x=>!have.has(x.id))); }
         if(state.country===C){updTabs(); renderList();} })
       .catch(()=>{ D._ex[cat]=null; toast('郵戳圖庫載入失敗，請重新整理頁面'); }); })); }
-// 都道府縣 menu for 風景印: 'mine' = your picks (fuke.json + myFuke); a prefecture loads only jp/fuke/NN.json
+// 都道府縣 menu for 風景印: 'mine' = owner: 「我挑的」 tags; visitor: their own myFuke. A prefecture loads only jp/fuke/NN.json
 async function fukeIdx(){ if(!FDB.idx) try{ FDB.idx=await (await fetch('jp/fuke/index.json')).json(); }catch{ return null; } return FDB.idx; }
 async function renderPrefs(){
   const row=$('fprefs'), on=state.country==='jp'&&state.tab==='mark'&&state.sub==='風景印'; row.hidden=!on; if(!on) return;
   const sel=$('fpref'); if(sel.options.length<2){ const idx=await fukeIdx(); if(!idx) return; sel.textContent='';
-    sel.add(new Option('我挑的風景印','mine')); for(const p of idx) sel.add(new Option(p.pref+'（'+p.count+(p.ending?'・廃止予定 '+p.ending:'')+'）',p.file)); }
-  sel.value=state.fpref; }
+    sel.add(new Option('','mine')); for(const p of idx) sel.add(new Option(p.pref+'（'+p.count+(p.ending?'・廃止予定 '+p.ending:'')+'）',p.file)); }
+  sel.options[0].text=ghToken()?'★ 我挑的風景印':'我加入的風景印'; sel.value=state.fpref; }
 async function fukePref(file){ if(FDB.data[file]) return FDB.data[file];
   const d=(await (await fetch(file)).json()).map(x=>Object.assign(x,{loc:x.addr+(x.desc?'｜'+x.desc:'')}));
   return FDB.data[file]=d; }
 $('fpref').onchange=async e=>{ state.fpref=e.target.value; if(state.fpref!=='mine'&&!FDB.data[state.fpref]){ $('list').innerHTML='<p class="empty">載入中…</p>';
     try{ await fukePref(state.fpref); }catch{ toast('風景印資料載入失敗，請重新整理頁面'); state.fpref='mine'; e.target.value='mine'; } }
   renderList(); };
+// 「我挑的」(owner picks): a tag list of 小型印/風景印 ids kept in data-src/owner-picks.json in the repo (not part of the Pages site).
+// Only the owner (GitHub key saved in this browser) loads it and sees the ☆ buttons; visitors never fetch it. Toggling commits through the GitHub API.
+const PK_PATH='data-src/owner-picks.json', PICKS=new Map(), PK={ready:false,err:false,ops:new Map(),timer:null,busy:false};
+const canPick=c=>c.type==='mark'&&(c.cat==='小型印'||c.cat==='風景印');
+const ghH=()=>({Authorization:'Bearer '+ghToken(),Accept:'application/vnd.github+json'});
+async function ghGetJSON(path){ const r=await fetch('https://api.github.com/repos/'+GH_REPO+'/contents/'+path+'?ref=main',{headers:ghH(),cache:'no-store'});
+  if(r.status===404) return {data:null,sha:null}; if(!r.ok) throw {code:r.status===401||r.status===403?'auth':'other'};
+  const j=await r.json(); return {data:JSON.parse(unb64utf8(j.content)),sha:j.sha}; }
+function pickEntry(c){ const e=Object.assign({},c); delete e._s;
+  if(c.cat!=='風景印') return {id:c.id,cat:c.cat,name:c.name,office:c.office,start:c.start,end:c.end,deadline:c.deadline};
+  return e; }
+function addPickedToCatalog(){ const have=new Set(DATA.jp.catalog.map(x=>x.id));
+  for(const e of PICKS.values()) if(e.cat==='風景印'&&!have.has(e.id)) DATA.jp.catalog.push(e); }
+async function loadPicks(){ if(!ghToken()) return; PK.err=false;
+  try{ const {data}=await ghGetJSON(PK_PATH); PICKS.clear(); for(const e of (data&&data.marks)||[]) PICKS.set(e.id,e);
+    for(const [id,op] of PK.ops) op?PICKS.set(id,op):PICKS.delete(id);
+    addPickedToCatalog(); PK.ready=true; }
+  catch(err){ PK.err=true; toast(err&&err.code==='auth'?'金鑰無效或過期，「我挑的」無法載入，請到頁尾「擁有者設定」重新貼上':'「我挑的」載入失敗，請檢查網路後重新整理'); }
+  if(state.country==='jp'){ catalog=DATA.jp.catalog; renderSubs(); renderList(); } }
+async function clearPicks(){ const my=new Set((await loadStore('maxicard.myFuke',[])).map(x=>x.id));
+  DATA.jp.catalog=DATA.jp.catalog.filter(x=>!(PICKS.has(x.id)&&x.pref&&!my.has(x.id))); PICKS.clear(); PK.ready=false; PK.ops.clear(); clearTimeout(PK.timer);
+  if(state.sub==='picked') state.sub='小型印'; if(state.country==='jp'){ catalog=DATA.jp.catalog; renderSubs(); renderList(); } }
+function togglePick(c){ if(!PK.ready){ toast(PK.err?'「我挑的」還沒載入成功，請重新整理':'「我挑的」載入中，請稍等'); return; }
+  if(PICKS.has(c.id)){ PICKS.delete(c.id); PK.ops.set(c.id,null); toast('已移出我挑的'); }
+  else{ const e=pickEntry(c); PICKS.set(c.id,e); PK.ops.set(c.id,e); if(c.cat==='風景印'&&!DATA.jp.catalog.some(x=>x.id===c.id)) DATA.jp.catalog.push(c); toast('已加入我挑的'); }
+  renderList(); clearTimeout(PK.timer); PK.timer=setTimeout(commitPicks,1500); }
+// several taps in a row become one commit; always merged into the latest file so nothing picked on another device is lost
+async function commitPicks(){ if(PK.busy){ clearTimeout(PK.timer); PK.timer=setTimeout(commitPicks,1500); return; } if(!PK.ops.size) return;
+  PK.busy=true; const ops=new Map(PK.ops); let ok=false, code='';
+  for(let tries=0;tries<3&&!ok;tries++){
+    try{ const {data,sha}=await ghGetJSON(PK_PATH); const m=new Map(((data&&data.marks)||[]).map(e=>[e.id,e]));
+      for(const [id,op] of ops) op?m.set(id,op):m.delete(id);
+      const add=[...ops.values()].filter(Boolean).length, del=ops.size-add;
+      const body={message:'我挑的郵戳'+(add?' +'+add:'')+(del?' −'+del:''),branch:'main',
+        content:b64utf8(JSON.stringify({v:1,note:(data&&data.note)||'擁有者「我挑的」郵戳',marks:[...m.values()]},null,0)+'\n')};
+      if(sha) body.sha=sha;
+      const r=await fetch('https://api.github.com/repos/'+GH_REPO+'/contents/'+PK_PATH,{method:'PUT',headers:ghH(),body:JSON.stringify(body)});
+      if(r.ok) ok=true; else if(r.status===401||r.status===403){ code='auth'; break; } else if(r.status!==409&&r.status!==422){ code='other'; break; } }
+    catch(err){ code=(err&&err.code)||'other'; if(code==='auth') break; } }
+  PK.busy=false;
+  if(ok){ for(const [id,op] of ops) if(PK.ops.get(id)===op) PK.ops.delete(id); }
+  else toast(code==='auth'?'金鑰無效或過期，「我挑的」沒有存到網站':'「我挑的」暫時沒存到網站，下次按 ☆ 時會一起補存');
+}
+window.addEventListener('beforeunload',e=>{ if(PK.ops.size||PK.busy){ commitPicks(); e.preventDefault(); e.returnValue=''; } });
 function renderSubs(){
-  const box=$('subs'); box.textContent=''; const cats=[...new Set([...catalog.filter(c=>c.type==='mark').map(c=>c.cat),...Object.keys(EXTRA[state.country]||{})])];
+  const box=$('subs'); box.textContent=''; const ex=Object.keys(EXTRA[state.country]||{}), cats=[...new Set([...catalog.filter(c=>c.type==='mark'&&!ex.includes(c.cat)).map(c=>c.cat),...ex])];
   renderPrefs(); box.hidden = state.tab!=='mark' || cats.length<2; if(box.hidden) return;
-  for(const s of ['all',...cats]){ const b=document.createElement('button'); b.type='button'; b.textContent=s==='all'?'全部':s;
+  for(const s of ['all',...cats,...(state.country==='jp'&&ghToken()?['picked']:[])]){ const b=document.createElement('button'); b.type='button'; b.textContent=s==='all'?'全部':s==='picked'?'★ 我挑的':s;
     b.setAttribute('aria-pressed',String(state.sub===s)); b.onclick=()=>{state.sub=s; renderSubs(); renderList(); ensureExtra(s);}; box.appendChild(b); }
 }
 $('tabStamp').onclick=()=>setTab('stamp'); $('tabMark').onclick=()=>setTab('mark'); let qT; $('q').oninput=()=>{ clearTimeout(qT); qT=setTimeout(onSearch,250); };
@@ -1256,6 +1310,7 @@ function renderYears(){
   try{
     fetch('meta.json').then(r=>r.json()).then(meta=>{ if(meta&&meta.tw) $('metaText').textContent=meta.tw; if(meta&&meta.jp) $('metaTextJp').textContent=meta.jp; }).catch(()=>{});
     await setCountry('tw'); await ensureMarks();
+    loadPicks();
     // start empty: no sample stamp or postmark
   }catch{ $('list').innerHTML='<p class="empty">圖庫載入失敗，請重新整理頁面。</p>'; }
 })();
