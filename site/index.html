@@ -177,7 +177,11 @@ body.hasTray{padding-bottom:120px}
 .item .del{margin-left:auto;font-size:11.5px;color:var(--muted);background:none;border:1px solid var(--line);border-radius:6px;padding:1px 8px;cursor:pointer}
 .crop-save{display:flex;gap:6px;align-items:center;font-size:13px}
 .crop [hidden]{display:none!important}
-#cropModal{padding:0;place-items:stretch;background:var(--panel)}
+#cropModal,#scanModal{padding:0;place-items:stretch;background:var(--panel)}
+#scanCv{display:block;touch-action:none;max-width:100%}
+#scanAng{flex:1 1 140px;min-width:60px;max-width:360px}
+#scanAngV,#scanModal .crop-nudge .muted{white-space:nowrap}
+#scanAngV{min-width:44px;font-variant-numeric:tabular-nums}
 .modal .box.crop{width:100%;max-width:none;height:100%;height:100dvh;border-radius:0;padding:10px max(12px,env(safe-area-inset-left,0px)) max(10px,env(safe-area-inset-bottom,0px));gap:8px;overflow:hidden}
 .crop-head,.crop-opts,.crop-nudge{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .crop-head .btn,.crop-nudge .btn{padding:6px 14px}
@@ -202,6 +206,7 @@ body.hasTray{padding-bottom:120px}
     <div class="toolbar">
       <button class="btn primary" id="btnBg" type="button">上傳明信片</button>
       <input type="file" id="fileBg" accept="image/*" hidden>
+      <button class="btn" id="btnScanMore" type="button" hidden title="從剛才上傳的掃描檔再選一張">選掃描檔裡的其他張</button>
       <button class="btn" id="btnBlank" type="button" aria-pressed="false" title="沒有明信片照片時，只畫出明信片外框">無明信片（只畫框）</button>
       <div class="seg" role="group" aria-label="明信片方向">
         <button type="button" id="oriL" aria-pressed="true">橫式</button>
@@ -340,6 +345,19 @@ body.hasTray{padding-bottom:120px}
   <p class="hint" id="cropHint"></p>
   <div class="crop-wrap"><canvas id="cropCv" aria-label="拖曳框選要裁切的郵票"></canvas></div>
   <div class="crop-nudge" aria-label="微調選取框"><span class="muted">微調</span><button class="btn" id="cLeft" type="button" aria-label="左移">←</button><button class="btn" id="cUp" type="button" aria-label="上移">↑</button><button class="btn" id="cDown" type="button" aria-label="下移">↓</button><button class="btn" id="cRight" type="button" aria-label="右移">→</button></div>
+</div></div>
+
+<div class="modal" id="scanModal" hidden><div class="box crop" role="dialog" aria-labelledby="scanTitle">
+  <div class="crop-head"><strong id="scanTitle">選一張明信片</strong><span class="spacer"></span><button class="btn" id="scanClose" type="button">取消</button><button class="btn primary" id="scanUse" type="button">使用這張</button></div>
+  <div class="crop-opts">
+    <div class="seg" role="group" aria-label="選明信片" id="scanPick"></div>
+    <button class="btn" type="button" id="scanTurn" aria-label="成品轉 90 度">轉向 90°</button>
+    <button class="btn" type="button" id="scanReset">重新自動框</button>
+    <button class="btn" type="button" id="scanWhole">用整張原圖</button>
+  </div>
+  <p class="hint">已自動框好，直接按「使用這張」就行。要微調可拖四個角、拖框內移動，角度用下面的滑桿；▲ 是成品的上方。</p>
+  <div class="crop-wrap" id="scanWrap"><canvas id="scanCv" aria-label="掃描檔，框出的是找到的明信片"></canvas></div>
+  <div class="crop-nudge" aria-label="角度微調" style="flex-wrap:nowrap"><span class="muted">角度</span><button class="btn" id="scanAngM" type="button" aria-label="逆時針 0.5 度">−0.5°</button><input type="range" id="scanAng" min="-15" max="15" step="0.1" value="0" aria-label="角度"><button class="btn" id="scanAngP" type="button" aria-label="順時針 0.5 度">+0.5°</button><span id="scanAngV">0.0°</span></div>
 </div></div>
 
 <div class="modal" id="modal" hidden><div class="box">
@@ -611,10 +629,13 @@ stage.addEventListener('keydown',e=>{
 function setBlank(v){ state.blank=v; $('btnBlank').setAttribute('aria-pressed',String(v)); draw(); }
 $('btnBlank').onclick=()=>setBlank(!state.blank);
 $('btnBg').onclick=()=>$('fileBg').click();
+function useBg(img,msg){ setBlank(false); state.bg=img; state.bgZoom=1; state.bgX=0; state.bgY=0;
+  const imgLand = img.width>=img.height; if(imgLand!==state.landscape) setOri(imgLand);
+  checkRatio(img); draw(); toast(msg||'已換上你的明信片'); }
 $('fileBg').onchange=async e=>{const f=e.target.files[0]; if(!f) return; const url=URL.createObjectURL(f);
-  try{ const img=await loadImg(url); setBlank(false); state.bg=img; state.bgZoom=1; state.bgX=0; state.bgY=0;
-    const imgLand = img.width>=img.height; if(imgLand!==state.landscape) setOri(imgLand);
-    checkRatio(img); draw(); toast('已換上你的明信片'); }catch{ toast('這個檔案無法讀取，請換一張 JPG 或 PNG'); }
+  try{ const img=await loadImg(url); let cards=null; try{ cards=findCards(img); }catch(err){ cards=null; }
+    if(cards){ scan={img, cards:cards.map(r=>({auto:r, r:{...r}, turn:0, used:false})), sel:0}; $('btnScanMore').hidden=true; openScan(); }
+    else { scan=null; $('btnScanMore').hidden=true; useBg(img); } }catch{ toast('這個檔案無法讀取，請換一張 JPG 或 PNG'); }
   e.target.value='';};
 function setOri(land){
   if(land===state.landscape) return;
@@ -760,6 +781,138 @@ $('btnSaveSim').onclick=async()=>{
   toast(`已儲存（共 ${sims.length} 張），按右上「寫索戳信」使用`);
 };
 $('modalClose').onclick=()=>{$('modal').hidden=true;};
+// ---------- scan: find postcards on a white scan (runs only in the browser) ----------
+let scan=null; // {img, cards:[{auto,r:{cx,cy,w,h,a},turn,used}], sel}
+function findCards(img){
+  const M=640, s=Math.min(1,M/Math.max(img.width,img.height));
+  const w=Math.max(8,Math.round(img.width*s)), h=Math.max(8,Math.round(img.height*s)), N=w*h;
+  const c=document.createElement('canvas'); c.width=w; c.height=h;
+  const g=c.getContext('2d',{willReadFrequently:true}); g.drawImage(img,0,0,w,h);
+  const d=g.getImageData(0,0,w,h).data;
+  // background = median colour of the outer border; a scan has a light, even border
+  const bord=[]; for(let x=0;x<w;x+=2){bord.push(x,(h-1)*w+x);} for(let y=0;y<h;y+=2){bord.push(y*w,y*w+w-1);}
+  const med=k=>{const a=bord.map(i=>d[i*4+k]).sort((p,q)=>p-q); return a[a.length>>1];};
+  const bg=[med(0),med(1),med(2)]; if(Math.min(...bg)<165) return null;
+  const T=26, diff=i=>Math.max(Math.abs(d[i*4]-bg[0]),Math.abs(d[i*4+1]-bg[1]),Math.abs(d[i*4+2]-bg[2]));
+  if(bord.filter(i=>diff(i)<T).length/bord.length<0.7) return null;
+  const m=new Uint8Array(N); for(let i=0;i<N;i++) m[i]=diff(i)>=T?1:0;
+  // separable square filter: grow (dilate) or shrink (erode) the mask by R px
+  const morph=(src,R,grow)=>{ const t=new Uint8Array(N), o=new Uint8Array(N);
+    for(let y=0;y<h;y++) for(let x=0;x<w;x++){ let v=grow?0:1; for(let k=-R;k<=R;k++){ const xx=x+k; const q=(xx>=0&&xx<w)?src[y*w+xx]:0; if(grow?q:!q){ v=grow?1:0; break; } } t[y*w+x]=v; }
+    for(let y=0;y<h;y++) for(let x=0;x<w;x++){ let v=grow?0:1; for(let k=-R;k<=R;k++){ const yy=y+k; const q=(yy>=0&&yy<h)?t[yy*w+x]:0; if(grow?q:!q){ v=grow?1:0; break; } } o[y*w+x]=v; }
+    return o; };
+  m.set(morph(morph(m,2,false),2,true)); // opening: drop dust and thin scanner lines
+  const dl=morph(m,2,true);             // joins a card's inner white areas to it
+  const lab=new Int32Array(N), stack=new Int32Array(N); let n=0; const comps=[];
+  for(let i=0;i<N;i++){ if(!dl[i]||lab[i]) continue; n++; let sp=0, cnt=0; stack[sp++]=i; lab[i]=n;
+    while(sp){ const j=stack[--sp]; cnt++; const x=j%w, y=(j-x)/w;
+      if(x>0&&dl[j-1]&&!lab[j-1]){lab[j-1]=n;stack[sp++]=j-1;} if(x<w-1&&dl[j+1]&&!lab[j+1]){lab[j+1]=n;stack[sp++]=j+1;}
+      if(y>0&&dl[j-w]&&!lab[j-w]){lab[j-w]=n;stack[sp++]=j-w;} if(y<h-1&&dl[j+w]&&!lab[j+w]){lab[j+w]=n;stack[sp++]=j+w;} }
+    comps.push({id:n,cnt}); }
+  const cards=[];
+  for(const cp of comps){ if(cp.cnt<N*0.03) continue;
+    // per-row extremes of the real (undilated) pixels -> convex hull -> minimum-area rectangle
+    const pts=[]; for(let y=0;y<h;y++){ let a=-1,b=-1; for(let x=0;x<w;x++){ const j=y*w+x; if(lab[j]===cp.id&&m[j]){ if(a<0)a=x; b=x; } } if(a>=0){ pts.push([a,y],[b+1,y],[a,y+1],[b+1,y+1]); } }
+    if(pts.length<8) continue;
+    const hull=convexHull(pts), rc=minRect(hull); if(!rc) continue;
+    if(cp.cnt/(rc.w*rc.h)<0.7 || Math.min(rc.w,rc.h)<Math.min(w,h)*0.12) continue;
+    const ins=1; // trim the soft scanner edge
+    cards.push({cx:rc.cx/s, cy:rc.cy/s, w:Math.max(4,(rc.w-2*ins)/s), h:Math.max(4,(rc.h-2*ins)/s), a:rc.a}); }
+  if(!cards.length) return null;
+  const area=cards.reduce((t,r)=>t+r.w*r.h,0)/(img.width*img.height);
+  if(cards.length===1 && area>0.6) return null; // already a cropped card: use it as is
+  const rowH=img.height/3; cards.sort((p,q)=>Math.floor(p.cy/rowH)-Math.floor(q.cy/rowH)||p.cx-q.cx);
+  return cards;
+}
+function convexHull(P){ P.sort((a,b)=>a[0]-b[0]||a[1]-b[1]); const cr=(o,a,b)=>(a[0]-o[0])*(b[1]-o[1])-(a[1]-o[1])*(b[0]-o[0]);
+  const lo=[],up=[]; for(const p of P){ while(lo.length>=2&&cr(lo[lo.length-2],lo[lo.length-1],p)<=0) lo.pop(); lo.push(p); }
+  for(let i=P.length-1;i>=0;i--){ const p=P[i]; while(up.length>=2&&cr(up[up.length-2],up[up.length-1],p)<=0) up.pop(); up.push(p); }
+  up.pop(); lo.pop(); return lo.concat(up); }
+function minRect(H){ let best=null;
+  for(let i=0;i<H.length;i++){ const p=H[i], q=H[(i+1)%H.length]; const L=Math.hypot(q[0]-p[0],q[1]-p[1]); if(L<1e-9) continue;
+    const ux=(q[0]-p[0])/L, uy=(q[1]-p[1])/L; let a=1e9,b=-1e9,c=1e9,e=-1e9;
+    for(const t of H){ const u=t[0]*ux+t[1]*uy, v=-t[0]*uy+t[1]*ux; if(u<a)a=u; if(u>b)b=u; if(v<c)c=v; if(v>e)e=v; }
+    const ar=(b-a)*(e-c); if(!best||ar<best.ar){ const mu=(a+b)/2, mv=(c+e)/2; best={ar, cx:mu*ux-mv*uy, cy:mu*uy+mv*ux, w:b-a, h:e-c, a:Math.atan2(uy,ux)*180/Math.PI}; } }
+  if(!best) return null;
+  // keep the angle small (-45..45], swapping sides each quarter turn
+  let {a,w,h}=best; while(a>45){a-=90;[w,h]=[h,w];} while(a<=-45){a+=90;[w,h]=[h,w];}
+  return {cx:best.cx, cy:best.cy, w, h, a}; }
+let scanV=null; // view: {k scale css px per image px, ox, oy, dpr}
+const scanCard=()=>scan.cards[scan.sel];
+function scanCorners(r){ const t=r.a*Math.PI/180, co=Math.cos(t), si=Math.sin(t);
+  return [[-1,-1],[1,-1],[1,1],[-1,1]].map(([sx,sy])=>{const x=sx*r.w/2, y=sy*r.h/2; return [r.cx+x*co-y*si, r.cy+x*si+y*co, sx, sy];}); }
+function toLocal(r,x,y){ const t=-r.a*Math.PI/180, dx=x-r.cx, dy=y-r.cy; return [dx*Math.cos(t)-dy*Math.sin(t), dx*Math.sin(t)+dy*Math.cos(t)]; }
+function openScan(){
+  const pick=$('scanPick'); pick.innerHTML='';
+  scan.cards.forEach((cd,i)=>{ const b=document.createElement('button'); b.type='button'; b.textContent=`第 ${i+1} 張`+(cd.used?'（用過）':''); b.onclick=()=>{scan.sel=i; syncScan();}; pick.appendChild(b); });
+  pick.hidden=scan.cards.length<2;
+  $('scanTitle').textContent=scan.cards.length>1?`找到 ${scan.cards.length} 張明信片，選一張`:'找到 1 張明信片';
+  $('scanModal').hidden=false; layoutScan(); syncScan();
+}
+function closeScan(){ $('scanModal').hidden=true; $('btnScanMore').hidden=!(scan&&scan.cards.length>1); }
+function layoutScan(){ if(!scan||$('scanModal').hidden) return; const wr=$('scanWrap'), cv=$('scanCv');
+  // show only the part of the scan that holds the cards, so they are as large as possible
+  const iw=scan.img.width, ih=scan.img.height; let x0=iw,y0=ih,x1=0,y1=0;
+  for(const o of scan.cards) for(const [x,y] of scanCorners(o.auto)){ x0=Math.min(x0,x); y0=Math.min(y0,y); x1=Math.max(x1,x); y1=Math.max(y1,y); }
+  const pad=Math.max(x1-x0,y1-y0)*0.06; x0=Math.max(0,x0-pad); y0=Math.max(0,y0-pad); x1=Math.min(iw,x1+pad); y1=Math.min(ih,y1+pad);
+  const vw=x1-x0, vh=y1-y0, W=Math.max(100,wr.clientWidth-16), H=Math.max(100,wr.clientHeight-16), k=Math.min(W/vw,H/vh), dpr=window.devicePixelRatio||1;
+  cv.style.width=Math.round(vw*k)+'px'; cv.style.height=Math.round(vh*k)+'px';
+  cv.width=Math.round(vw*k*dpr); cv.height=Math.round(vh*k*dpr); scanV={k,dpr,x:x0,y:y0}; drawScan(); }
+function syncScan(){ const cd=scanCard();
+  [...$('scanPick').children].forEach((b,i)=>b.setAttribute('aria-pressed',String(i===scan.sel)));
+  $('scanAng').value=Math.max(-15,Math.min(15,cd.r.a)); $('scanAngV').textContent=(cd.r.a>0?'+':'')+cd.r.a.toFixed(1)+'°'; drawScan(); }
+function pathRect(g,r,k){ const c=scanCorners(r); g.beginPath(); c.forEach(([x,y],i)=>i?g.lineTo(x*k,y*k):g.moveTo(x*k,y*k)); g.closePath(); }
+function drawScan(){ if(!scanV) return; const cv=$('scanCv'), g=cv.getContext('2d'), {k,dpr}=scanV, cd=scanCard(), r=cd.r;
+  g.setTransform(dpr,0,0,dpr,0,0); g.clearRect(0,0,cv.width,cv.height); g.translate(-scanV.x*k,-scanV.y*k);
+  g.drawImage(scan.img,0,0,scan.img.width*k,scan.img.height*k);
+  g.fillStyle='rgba(20,28,25,.55)'; g.beginPath(); g.rect(0,0,scan.img.width*k,scan.img.height*k);
+  const c=scanCorners(r); c.slice().reverse().forEach(([x,y],i)=>i?g.lineTo(x*k,y*k):g.moveTo(x*k,y*k)); g.closePath(); g.fill('evenodd');
+  scan.cards.forEach((o,i)=>{ if(i===scan.sel) return; pathRect(g,o.r,k); g.setLineDash([6,5]); g.lineWidth=2; g.strokeStyle='rgba(255,255,255,.9)'; g.stroke(); g.setLineDash([]);
+    g.font='600 16px "Noto Sans TC",sans-serif'; g.textAlign='center'; g.textBaseline='middle'; g.fillStyle='#fff'; g.fillText(`第 ${i+1} 張`,o.r.cx*k,o.r.cy*k); });
+  pathRect(g,r,k); g.lineWidth=2.5; g.strokeStyle='#e8a33d'; g.stroke();
+  for(const [x,y] of c){ g.beginPath(); g.arc(x*k,y*k,8,0,Math.PI*2); g.fillStyle='#fff'; g.fill(); g.lineWidth=2.5; g.strokeStyle='#e8a33d'; g.stroke(); }
+  // ▲ marks the side that becomes the top of the result
+  const t=r.a*Math.PI/180, up=[[0,-1],[-1,0],[0,1],[1,0]][cd.turn], half=up[0]?r.w/2:r.h/2, off=Math.max(14/k, Math.min(r.w,r.h)*0.08);
+  const lx=up[0]*(half-off), ly=up[1]*(half-off), px=r.cx+lx*Math.cos(t)-ly*Math.sin(t), py=r.cy+lx*Math.sin(t)+ly*Math.cos(t);
+  g.save(); g.translate(px*k,py*k); g.rotate(t-cd.turn*Math.PI/2);
+  g.beginPath(); g.moveTo(0,-9); g.lineTo(9,7); g.lineTo(-9,7); g.closePath(); g.fillStyle='#e8a33d'; g.fill(); g.lineWidth=1.5; g.strokeStyle='#fff'; g.stroke(); g.restore();
+}
+let scanDrag=null;
+function scanPt(e){ const b=$('scanCv').getBoundingClientRect(); return [(e.clientX-b.left)/scanV.k+scanV.x, (e.clientY-b.top)/scanV.k+scanV.y]; }
+function inRect(r,x,y){ const [u,v]=toLocal(r,x,y); return Math.abs(u)<=r.w/2&&Math.abs(v)<=r.h/2; }
+$('scanCv').addEventListener('pointerdown',e=>{ if(!scan) return; const [x,y]=scanPt(e), r=scanCard().r, tol=22/scanV.k;
+  let hit=-1; scanCorners(r).forEach(([cx,cy],i)=>{ if(hit<0&&Math.hypot(cx-x,cy-y)<tol) hit=i; });
+  if(hit>=0){ const c=scanCorners(r)[hit]; scanDrag={mode:'corner', ox:-c[2]*r.w/2, oy:-c[3]*r.h/2}; }
+  else if(inRect(r,x,y)) scanDrag={mode:'move', x, y};
+  else { const i=scan.cards.findIndex(o=>inRect(o.r,x,y)); if(i>=0){ scan.sel=i; syncScan(); scanDrag={mode:'move',x,y}; } else return; }
+  $('scanCv').setPointerCapture(e.pointerId); e.preventDefault(); });
+$('scanCv').addEventListener('pointermove',e=>{ if(!scanDrag) { if(scan&&scanV&&e.pointerType==='mouse'){ const [x,y]=scanPt(e), r=scanCard().r, tol=22/scanV.k; $('scanCv').style.cursor=scanCorners(r).some(([cx,cy])=>Math.hypot(cx-x,cy-y)<tol)?'nwse-resize':(scan.cards.some(o=>inRect(o.r,x,y))?'move':'default'); } return; }
+  const [x,y]=scanPt(e), r=scanCard().r;
+  if(scanDrag.mode==='move'){ r.cx+=x-scanDrag.x; r.cy+=y-scanDrag.y; scanDrag.x=x; scanDrag.y=y; }
+  else { const [u,v]=toLocal(r,x,y), {ox,oy}=scanDrag, min=20/scanV.k;
+    const nw=Math.max(min,Math.abs(u-ox)), nh=Math.max(min,Math.abs(v-oy)), su=u>=ox?1:-1, sv=v>=oy?1:-1;
+    const mu=ox+su*nw/2, mv=oy+sv*nh/2, t=r.a*Math.PI/180;
+    const ncx=r.cx+mu*Math.cos(t)-mv*Math.sin(t), ncy=r.cy+mu*Math.sin(t)+mv*Math.cos(t);
+    // keep the fixed corner where it is: express it relative to the new centre
+    scanDrag.ox=ox-mu; scanDrag.oy=oy-mv; r.cx=ncx; r.cy=ncy; r.w=nw; r.h=nh; }
+  drawScan(); });
+const endScanDrag=()=>{scanDrag=null;}; $('scanCv').addEventListener('pointerup',endScanDrag); $('scanCv').addEventListener('pointercancel',endScanDrag);
+function setScanAng(a){ const r=scanCard().r; r.a=Math.round(Math.max(-45,Math.min(45,a))*10)/10; syncScan(); }
+$('scanAng').oninput=e=>setScanAng(+e.target.value);
+$('scanAngM').onclick=()=>setScanAng(scanCard().r.a-0.5); $('scanAngP').onclick=()=>setScanAng(scanCard().r.a+0.5);
+$('scanTurn').onclick=()=>{ const cd=scanCard(); cd.turn=(cd.turn+1)%4; drawScan(); };
+$('scanReset').onclick=()=>{ const cd=scanCard(); cd.r={...cd.auto}; syncScan(); };
+$('scanClose').onclick=closeScan;
+$('scanWhole').onclick=()=>{ const img=scan.img; scan=null; $('scanModal').hidden=true; $('btnScanMore').hidden=true; useBg(img); };
+$('scanUse').onclick=()=>{ const cd=scanCard(), r=cd.r, cap=Math.min(1,4200/Math.max(r.w,r.h));
+  const w=Math.max(1,Math.round(r.w*cap)), h=Math.max(1,Math.round(r.h*cap)), odd=cd.turn%2;
+  const c=document.createElement('canvas'); c.width=odd?h:w; c.height=odd?w:h; const g=c.getContext('2d');
+  g.imageSmoothingQuality='high'; g.translate(c.width/2,c.height/2); g.rotate(cd.turn*Math.PI/2); g.scale(cap,cap); g.rotate(-r.a*Math.PI/180); g.translate(-r.cx,-r.cy);
+  g.drawImage(scan.img,0,0); cd.used=true; closeScan();
+  useBg(c, scan.cards.some(o=>!o.used)?'已換上，其他張可按「選掃描檔裡的其他張」':undefined); };
+$('btnScanMore').onclick=()=>{ if(!scan) return; const i=scan.cards.findIndex(o=>!o.used); if(i>=0) scan.sel=i; openScan(); };
+window.addEventListener('resize',()=>layoutScan()); if(window.visualViewport) visualViewport.addEventListener('resize',()=>layoutScan());
+
 function toast(msg){const t=document.createElement('div'); t.className='toast'; t.textContent=msg; document.body.appendChild(t); setTimeout(()=>t.remove(),2200);}
 
 // ---------- crop ----------
