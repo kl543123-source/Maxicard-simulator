@@ -69,7 +69,6 @@ header.top p{margin:0;color:var(--muted);font-size:13px}
 .years button[aria-pressed="true"]{background:var(--accent-soft);color:var(--accent);border-color:var(--accent);font-weight:500}
 .search{width:100%;border:1px solid var(--line);background:var(--panel-2);border-radius:8px;padding:7px 10px}
 .list{display:flex;flex-direction:column;gap:8px}
-@media (min-width:901px){.list{max-height:78vh;overflow:auto;padding-right:4px}}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:8px}
 .tile{position:relative;display:flex;flex-direction:column;gap:4px;border:1.5px solid var(--line);border-radius:10px;padding:6px;background:var(--panel);cursor:pointer;min-width:0}
 .tile:hover{border-color:var(--accent)}
@@ -88,6 +87,22 @@ header.top p{margin:0;color:var(--muted);font-size:13px}
 .tile.open .thumb{max-width:220px;margin:0 auto}
 .tile .m{font-size:11px;color:var(--muted);display:flex;flex-wrap:wrap;gap:3px}
 .tile .m .chip{font-size:10.5px;padding:0 5px}
+/* 電腦版：圖示放大、不用內層捲動框（手機版維持原樣） */
+@media (min-width:901px){
+  .grid{grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px}
+  .tile{padding:8px;gap:6px}
+  .tile .t{font-size:14.5px}
+  .tile .m{font-size:12.5px;gap:4px}
+  .tile .m .chip{font-size:12px;padding:1px 7px}
+  .tile .ck{width:28px;height:28px;font-size:16px}
+  .tile .inf,.tile .pk{width:28px;height:28px;font-size:15px}
+  .tile .pk{top:42px}
+  .tile.open .thumb{max-width:320px}
+  .det{font-size:13.5px}
+  .picker .search{padding:9px 12px;font-size:15px}
+}
+.qtip{font-size:12px;color:var(--muted);margin:-4px 0 0}
+.qtip b{color:var(--accent);font-weight:600}
 .det{font-size:12.5px;color:var(--muted);display:flex;flex-direction:column;gap:2px;border-top:1px solid var(--line);padding-top:6px;margin-top:2px;cursor:auto}
 .det .dtxt{color:var(--fg);line-height:1.55;white-space:pre-line}
 .det a{color:var(--accent)}
@@ -262,6 +277,7 @@ body.hasTray{padding-bottom:120px}
         <div id="daybox" style="margin-top:8px;font-size:13px"></div>
         <div id="approx" style="margin-top:8px;font-size:13px"></div>
       </div>
+      <p class="qtip" id="qtip">多個詞：<b>空格</b>或 <b>X</b>＝都要有（京都X花火）；<b>U</b> 或 <b>｜</b>＝有一個就好（犬U神社）</p>
       <p class="hint" style="margin:0">點圖選取（可多選），下方會出現「放上明信片」「試搭」。全張點了會開裁切；右上 i 看說明與原始頁面。</p>
       <div class="ratiobar" id="shareBar" hidden><span id="shareMsg"></span><button class="btn primary" type="button" id="shareBtn">分享給大家</button></div>
       <div class="list" id="list"><p class="empty">圖庫載入中…</p></div>
@@ -1188,7 +1204,7 @@ function renderList(){
     if(!browsing) rows=rows.filter(match).sort(sortF);
     let hits=[];
     if(q && state.country==='jp'){ const have=new Set(rows.map(c=>c.id)); hits=(t==='stamp'?kitteDbSearch(q):(state.sub==='小型印'?[]:fukeDbSearch(q))).filter(c=>!have.has(c.id)); }
-    if(q) head(list,(t==='stamp'?'郵票':'郵戳')+' '+(rows.length+hits.length),'lsec');
+    if(q){ const d=festOn(q)?'':qDesc(q); head(list,(t==='stamp'?'郵票':'郵戳')+' '+(rows.length+hits.length)+(d?'　'+d:'')+(hits.length>150?'（資料庫只列前 150 個，可再加關鍵字縮小）':''),'lsec'); }
     const grid=document.createElement('div'); grid.className='grid';
     for(const c of rows){ grid.appendChild(tileFor(c)); if(isSheet(c)) appendCrops(grid,c); }
     if(hits.length){ if(rows.length){ list.appendChild(grid); } const g2=rows.length?document.createElement('div'):grid; g2.className='grid';
@@ -1236,7 +1252,21 @@ $('tryDone').onclick=()=>{ if(!TRY) return; remember(TRY.list[TRY.i]); TRY=null;
 let EV=[], APX=[], FEST=null; const pad2=n=>String(n).padStart(2,'0'); const ymd=d=>d.getFullYear()+'-'+pad2(d.getMonth()+1)+'-'+pad2(d.getDate());
 const T0=(()=>{const n=new Date(new Date().toLocaleString('en-US',{timeZone:'Asia/Taipei'}));n.setHours(0,0,0,0);return n})();
 // search text may hold alternatives split by ｜ ; FEST = festival picked on the calendar (search box shows its name, list shows the 風景印 that mention it)
-const qHas=(s,q)=>q.split('｜').some(p=>(p=p.trim())&&s.includes(p));
+// 交集／聯集：空格、X、×、＆、+ = 都要有（AND）；U、｜、|、∪ = 有一個就好（OR）。OR 先結合，像 Google：「犬U猫 神社」=（犬或猫）且神社。
+// 英文字母 X/U 只有前後不是英數字時才當符號，所以 Xmas、SUN 這類字不受影響。
+const QOPS={x:'\u0001','ｘ':'\u0001','×':'\u0001','＆':'\u0001','&':'\u0001','+':'\u0001','＋':'\u0001','∩':'\u0001',
+  u:'\u0002','ｕ':'\u0002','｜':'\u0002','|':'\u0002','∪':'\u0002'};
+const isAN=ch=>!!ch&&/[a-z0-9ａ-ｚ０-９]/.test(ch);
+function qParse(q){ if(qParse.k===q) return qParse.v;
+  let t=''; for(let i=0;i<q.length;i++){ const ch=q[i], op=QOPS[ch];
+    if(op&&(!/[xｘuｕ]/.test(ch)||(!isAN(q[i-1])&&!isAN(q[i+1])))) t+=op; else t+=/\s/.test(ch)?'\u0001':ch; }
+  t=t.replace(/東京都/g,'東京').replace(/臺/g,'台');
+  let v=t.split('\u0001').map(g=>g.split('\u0002').map(p=>p.trim()).filter(Boolean)).filter(g=>g.length);
+  if(!v.length) v=[[q.trim()]];
+  qParse.k=q; qParse.v=v; return v; }
+// 「東京都」裡面有「京都」兩字，比對前先改成「東京」，搜京都才不會跑出東京；臺／台 視為同字
+const qHas=(s,q)=>{ const v=qParse(q); if(s.includes('東京都')) s=s.replace(/東京都/g,'東京'); if(s.includes('臺')) s=s.replace(/臺/g,'台'); return v.every(g=>g.some(p=>s.includes(p))); };
+function qDesc(q){ const v=qParse(q); if(v.length<2&&v[0].length<2) return ''; return v.map(g=>g.length>1?'（'+g.join(' 或 ')+'）':g[0]).join(' 且 '); }
 const festOn=q=>!!FEST&&FEST.q===q;
 let calShow={n:true,f:true}; try{ const v=JSON.parse(localStorage.getItem('maxicard.calShow')||'null'); if(v) calShow=Object.assign(calShow,v); }catch{}
 function occ(e,y){ if(e.years&&!e.years.includes(y)) return null; let md=null;
@@ -1298,8 +1328,10 @@ $('shF').onclick=()=>{ calShow.f=!calShow.f; if(!calShow.n&&!calShow.f) calShow.
 $('mPrev').onclick=()=>{mOff--;drawMonth()}; $('mNext').onclick=()=>{mOff++;drawMonth()};
 $('calT').onclick=()=>{ const open=$('cal').hidden; $('cal').hidden=!open; $('calT').setAttribute('aria-expanded',String(open)); $('calT').textContent=(open?'▾':'▸')+' 節日';
   if(open&&!EV.length) initCal(); try{ localStorage.setItem('maxicard.calOpen',open?'1':''); }catch{} };
-function onSearch(){ const q=$('q').value.trim(); if(q){ ensureMarks(); if(state.country==='jp') ensureExtra('all'); } renderList(); }
-function setTab(t){state.tab=t; $('tabStamp').setAttribute('aria-selected',String(t==='stamp')); $('tabMark').setAttribute('aria-selected',String(t==='mark')); $('years').hidden=t!=='stamp'; renderSubs(); renderList(); if(t==='mark'){ ensureMarks(); ensureExtra(state.sub); }}
+// 搜尋時郵票要查全部年份（不然只會找到目前載入的那一年）
+function onSearch(){ const q=$('q').value.trim(); if(q){ ensureMarks(); if(state.country==='jp') ensureExtra('all');
+  const D=DATA[state.country]; if(state.tab==='stamp'&&D.yearIndex&&D.yearIndex.some(e=>!D.loaded.has(e.year))) loadYear('all').then(()=>{ renderList(); }); } renderList(); }
+function setTab(t){state.tab=t; $('tabStamp').setAttribute('aria-selected',String(t==='stamp')); $('tabMark').setAttribute('aria-selected',String(t==='mark')); $('years').hidden=t!=='stamp'; renderSubs(); renderList(); if(t==='mark'){ ensureMarks(); ensureExtra(state.sub); } else if($('q').value.trim()) onSearch(); }
 // postmark categories kept in their own file, loaded only when that category (or 全部) is picked
 const EXTRA={jp:{'風景印':null}}; // 風景印 list = this browser's own picks (myFuke) + the owner's 「我挑的」; prefectures load from jp/fuke/
 // 切手資料庫 (jp/kitte/YYYY.json, 1997-): each issue has sheets; placeable ones become catalog entries. Picks kept in IndexedDB 'maxicard.myKitte'.
