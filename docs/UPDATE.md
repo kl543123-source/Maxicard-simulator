@@ -78,9 +78,9 @@ Artifact publish：file_path=site/maxicard.html，url=上面的 artifact，files
 從「福住」起（清單第 24 個之後）還沒搜尋，等使用者說可以再跑。
 
 ## 日本郵戳檔案拆分（2026-11-28）
-- jp/marks.json 現在只放小型印；風景印放 jp/fuke.json。網頁日本郵戳分頁預設「小型印」，點「風景印」或「全部」才載 fuke.json。
+- jp/marks.json 現在只放小型印；風景印在全國資料庫 jp/fuke/NN.json。（jp/fuke.json 已於 2026-12-10 移除，原本手選的 34 個搬到 data-src/owner-picks.json。）
 - 圖片壓縮：郵戳 webp 用 quality=70, alpha_quality=60, method=6（肉眼看不出差別，大小約原本 1/3）。jp_marks.py / jp_fuke.py 產出後要用這個設定重新編碼。
-- 更新小型印時直接覆寫 jp/marks.json；新增風景印時併入 jp/fuke.json。
+- 更新小型印時直接覆寫 jp/marks.json。
 
 ## 索戳信（2026-11-29 加，台灣中華郵政版）
 - 頁面 site/letter.html（另開分頁），發布時 files 帶 letter.html。模擬台右上「寫索戳信」連過去，工具列「儲存這張模擬」把目前的模擬圖存進瀏覽器。
@@ -121,3 +121,9 @@ Artifact publish：file_path=site/maxicard.html，url=上面的 artifact，files
 - ⓘ 展開說明與原始頁面；搜尋仍比對說明與關鍵字。
 - 2006–2012 舊頁面的全張圖是 .gif（檔名 seet），爬蟲已支援；有些只有約 210 px 小圖，只能看不能放。
 - 過期郵戳每天自動刪除（2026-12-04 起）：台灣臨局/紀念戳最後一天 +10 天後、日本小型印郵寄截止日過後，由每日 Actions 移除。
+
+## 擁有者「我挑的」郵戳（2026-12-10）
+- 標籤清單在 data-src/owner-picks.json（不在 site/，不會部署到 Pages；repo 是公開的，所以在 GitHub 上仍讀得到）。格式 {v, note, marks:[...]}：風景印存完整資料（img 指向 jp/fuke/img/），小型印只存 id/名稱/日期。
+- 網頁只有在瀏覽器存了擁有者 GitHub 金鑰（localStorage maxicard.ghToken）時才用 GitHub API 讀這份清單，並在小型印/風景印卡片右上角顯示 ☆/★；按了 1.5 秒內的變更合成一次 commit 寫回 main。郵戳分頁多一個「★ 我挑的」，風景印的都道府縣選單第一項變「★ 我挑的風景印」。
+- 訪客看不到：風景印選單第一項是「我加入的風景印」（自己瀏覽器的 IndexedDB maxicard.myFuke），空的時候顯示提示。索戳信頁的風景印清單也一樣（myFuke＋擁有者才有的我挑的）。
+- 小型印過了郵寄截止日會被每日更新從 marks.json 拿掉，標籤還在但不會再顯示。
