@@ -821,7 +821,7 @@ $('modalClose').onclick=()=>{$('modal').hidden=true; $('modalShare').hidden=true
 let scan=null; // {img, cards:[{auto,r:{cx,cy,w,h,a},turn,used}], sel, mode:'export' for the scan-cutting tool}
 let scanSim=null; // the simulator's own scan, kept while the scan-cutting tool is open
 function findCards(img,keep){
-  const M=640, s=Math.min(1,M/Math.max(img.width,img.height));
+  const M=960, s=Math.min(1,M/Math.max(img.width,img.height));
   const w=Math.max(8,Math.round(img.width*s)), h=Math.max(8,Math.round(img.height*s)), N=w*h;
   const c=document.createElement('canvas'); c.width=w; c.height=h;
   const g=c.getContext('2d',{willReadFrequently:true}); g.drawImage(img,0,0,w,h);
@@ -830,9 +830,23 @@ function findCards(img,keep){
   const bord=[]; for(let x=0;x<w;x+=2){bord.push(x,(h-1)*w+x);} for(let y=0;y<h;y+=2){bord.push(y*w,y*w+w-1);}
   const med=k=>{const a=bord.map(i=>d[i*4+k]).sort((p,q)=>p-q); return a[a.length>>1];};
   const bg=[med(0),med(1),med(2)]; if(Math.min(...bg)<165) return null;
-  const T=26, diff=i=>Math.max(Math.abs(d[i*4]-bg[0]),Math.abs(d[i*4+1]-bg[1]),Math.abs(d[i*4+2]-bg[2]));
+  const diff=i=>Math.max(Math.abs(d[i*4]-bg[0]),Math.abs(d[i*4+1]-bg[1]),Math.abs(d[i*4+2]-bg[2]));
+  // threshold from how noisy the scanner background is: a clean white lid lets a white card (a few levels greyer) stand out
+  const T=26;
   if(bord.filter(i=>diff(i)<T).length/bord.length<0.7) return null;
-  const m=new Uint8Array(N); for(let i=0;i<N;i++) m[i]=diff(i)>=T?1:0;
+  // A card is whatever the scanner background can't reach. The background spreads over pixels that are neither
+  // clearly printed (diff >= T) nor on a sharp edge, so the faint grey outline of a white card stops it, while the
+  // soft shadow of a lifted scanner lid (no sharp edge) is still counted as background.
+  const grad=new Uint8Array(N); for(let y=1;y<h-1;y++) for(let x=1;x<w-1;x++){ const i=y*w+x; let g=0;
+    for(let k=0;k<3;k++){ const gx=Math.abs(d[(i+1)*4+k]-d[(i-1)*4+k]), gy=Math.abs(d[(i+w)*4+k]-d[(i-w)*4+k]); if(gx>g)g=gx; if(gy>g)g=gy; } grad[i]=g; }
+  const inner=[]; for(let x=2;x<w-2;x+=2){ inner.push(w+x,(h-2)*w+x); } for(let y=2;y<h-2;y+=2){ inner.push(y*w+1,y*w+w-2); }
+  const gb=inner.map(i=>grad[i]).sort((p,q)=>p-q), TE=Math.max(10,Math.min(40,gb[Math.floor(gb.length*0.9)]+8));
+  const bar0=new Uint8Array(N); for(let i=0;i<N;i++) bar0[i]=grad[i]>=TE||diff(i)>=T?1:0;
+  const bar=new Uint8Array(N); for(let y=0;y<h;y++) for(let x=0;x<w;x++){ if(!bar0[y*w+x]) continue; // grow by 2 px to close small gaps in an outline
+    for(let yy=Math.max(0,y-2);yy<=Math.min(h-1,y+2);yy++) for(let xx=Math.max(0,x-2);xx<=Math.min(w-1,x+2);xx++) bar[yy*w+xx]=1; }
+  const m=new Uint8Array(N).fill(1); { const st=new Int32Array(N); let sp=0; const push=j=>{ if(m[j]&&!bar[j]){ m[j]=0; st[sp++]=j; } };
+    for(let x=0;x<w;x++){ push(x); push((h-1)*w+x); } for(let y=0;y<h;y++){ push(y*w); push(y*w+w-1); }
+    while(sp){ const j=st[--sp], x=j%w; if(x>0) push(j-1); if(x<w-1) push(j+1); if(j>=w) push(j-w); if(j<N-w) push(j+w); } }
   // separable square filter: grow (dilate) or shrink (erode) the mask by R px
   const morph=(src,R,grow)=>{ const t=new Uint8Array(N), o=new Uint8Array(N);
     for(let y=0;y<h;y++) for(let x=0;x<w;x++){ let v=grow?0:1; for(let k=-R;k<=R;k++){ const xx=x+k; const q=(xx>=0&&xx<w)?src[y*w+xx]:0; if(grow?q:!q){ v=grow?1:0; break; } } t[y*w+x]=v; }
@@ -853,7 +867,7 @@ function findCards(img,keep){
   // per-row extremes of the real (undilated) pixels -> convex hull -> minimum-area rectangle
   const rectFor=pred=>{ const pts=[]; let cnt=0;
     for(let y=0;y<h;y++){ let a=-1,b=-1; for(let x=0;x<w;x++){ if(pred(y*w+x,x,y)){ cnt++; if(a<0)a=x; b=x; } } if(a>=0){ pts.push([a,y],[b+1,y],[a,y+1],[b+1,y+1]); } }
-    if(pts.length<8) return null; const rc=minRect(convexHull(pts)); return rc?{rc,cnt}:null; };
+    if(pts.length<8) return null; const rc=minRect(convexHull(pts),w,h); return rc?{rc,cnt}:null; };
   // two cards that touch become one blob; look for a line through it that runs mostly over outside background
   const findSplit=rc=>{ let best=null; const t=rc.a*Math.PI/180;
     for(let ax=0;ax<2;ax++){ const L=ax?rc.h:rc.w, M=ax?rc.w:rc.h, base=t+(ax?Math.PI/2:0);
@@ -864,12 +878,15 @@ function findCards(img,keep){
   const cards=[], parts=[];
   const take=(pred,depth)=>{ const R=rectFor(pred); if(!R) return; const rc=R.rc;
     if(depth<3){ const sp=findSplit(rc); if(sp){ const side=(x,y)=>(x+0.5-rc.cx)*sp.nx+(y+0.5-rc.cy)*sp.ny<sp.sv;
-      take((j,x,y)=>pred(j,x,y)&&side(x,y),depth+1); take((j,x,y)=>pred(j,x,y)&&!side(x,y),depth+1); return; } }
+      const pa=(j,x,y)=>pred(j,x,y)&&side(x,y), pb=(j,x,y)=>pred(j,x,y)&&!side(x,y), A=rectFor(pa), B=rectFor(pb);
+      // only split into two card-like halves of similar size (a notch inside one card is not a second card)
+      const ar=o=>o.rc.w*o.rc.h, ok=A&&B&&Math.min(ar(A),ar(B))/Math.max(ar(A),ar(B))>=0.6&&A.cnt/ar(A)>=0.6&&B.cnt/ar(B)>=0.6;
+      if(ok){ take(pa,depth+1); take(pb,depth+1); return; } } }
     parts.push(R); };
   for(const cp of comps){ if(cp.cnt<N*0.03) continue; take((j)=>lab[j]===cp.id&&m[j],0); }
   for(const {rc,cnt} of parts){
     if(cnt/(rc.w*rc.h)<0.6 || Math.min(rc.w,rc.h)<Math.min(w,h)*0.12) continue;
-    const ins=1; // trim the soft scanner edge
+    const ins=3; // the outline was grown 2 px to close gaps; also trim the soft scanner edge
     cards.push({cx:rc.cx/s, cy:rc.cy/s, w:Math.max(4,(rc.w-2*ins)/s), h:Math.max(4,(rc.h-2*ins)/s), a:rc.a}); }
   if(!cards.length){
     // light card on a white scan: its edges barely show, so frame everything printed on it and let the user adjust
@@ -888,8 +905,11 @@ function convexHull(P){ P.sort((a,b)=>a[0]-b[0]||a[1]-b[1]); const cr=(o,a,b)=>(
   const lo=[],up=[]; for(const p of P){ while(lo.length>=2&&cr(lo[lo.length-2],lo[lo.length-1],p)<=0) lo.pop(); lo.push(p); }
   for(let i=P.length-1;i>=0;i--){ const p=P[i]; while(up.length>=2&&cr(up[up.length-2],up[up.length-1],p)<=0) up.pop(); up.push(p); }
   up.pop(); lo.pop(); return lo.concat(up); }
-function minRect(H){ let best=null;
-  for(let i=0;i<H.length;i++){ const p=H[i], q=H[(i+1)%H.length]; const L=Math.hypot(q[0]-p[0],q[1]-p[1]); if(L<1e-9) continue;
+function minRect(H,W,Hh){ let best=null;
+  // a card running off the scan is cut straight by the scan's edge: take the angle only from the card's own sides
+  const onB=(p,q)=>W&&((p[0]<=1&&q[0]<=1)||(p[1]<=1&&q[1]<=1)||(p[0]>=W-1&&q[0]>=W-1)||(p[1]>=Hh-1&&q[1]>=Hh-1));
+  const own=H.some((p,i)=>!onB(p,H[(i+1)%H.length]));
+  for(let i=0;i<H.length;i++){ const p=H[i], q=H[(i+1)%H.length]; const L=Math.hypot(q[0]-p[0],q[1]-p[1]); if(L<1e-9||(own&&onB(p,q))) continue;
     const ux=(q[0]-p[0])/L, uy=(q[1]-p[1])/L; let a=1e9,b=-1e9,c=1e9,e=-1e9;
     for(const t of H){ const u=t[0]*ux+t[1]*uy, v=-t[0]*uy+t[1]*ux; if(u<a)a=u; if(u>b)b=u; if(v<c)c=v; if(v>e)e=v; }
     const ar=(b-a)*(e-c); if(!best||ar<best.ar){ const mu=(a+b)/2, mv=(c+e)/2; best={ar, cx:mu*ux-mv*uy, cy:mu*uy+mv*ux, w:b-a, h:e-c, a:Math.atan2(uy,ux)*180/Math.PI}; } }
