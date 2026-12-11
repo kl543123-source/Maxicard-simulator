@@ -852,7 +852,7 @@ function findCards(img,keep){
     for(let y=0;y<h;y++) for(let x=0;x<w;x++){ let v=grow?0:1; for(let k=-R;k<=R;k++){ const xx=x+k; const q=(xx>=0&&xx<w)?src[y*w+xx]:0; if(grow?q:!q){ v=grow?1:0; break; } } t[y*w+x]=v; }
     for(let y=0;y<h;y++) for(let x=0;x<w;x++){ let v=grow?0:1; for(let k=-R;k<=R;k++){ const yy=y+k; const q=(yy>=0&&yy<h)?t[yy*w+x]:0; if(grow?q:!q){ v=grow?1:0; break; } } o[y*w+x]=v; }
     return o; };
-  m.set(morph(morph(m,2,false),2,true)); // opening: drop dust and thin scanner lines
+  m.set(morph(morph(m,3,false),3,true)); // opening: drop dust (grown to 5 px by the outline barrier) and thin scanner lines
   const dl=morph(m,2,true);             // joins a card's inner white areas to it
   const lab=new Int32Array(N), stack=new Int32Array(N); let n=0; const comps=[];
   for(let i=0;i<N;i++){ if(!dl[i]||lab[i]) continue; n++; let sp=0, cnt=0; stack[sp++]=i; lab[i]=n;
@@ -899,8 +899,44 @@ function findCards(img,keep){
   const area=cards.reduce((t,r)=>t+r.w*r.h,0)/(img.width*img.height);
   if(cards.length===1 && area>0.6 && !keep) return null; // already a cropped card: use it as is
   const rowH=img.height/3; cards.sort((p,q)=>Math.floor(p.cy/rowH)-Math.floor(q.cy/rowH)||p.cx-q.cx);
+  for(const c of cards){ try{ snapCard(img,c,Math.ceil(6/s),bg[0]*0.3+bg[1]*0.59+bg[2]*0.11); }catch(err){} }
   return cards;
 }
+// Snap a rough box onto the card's real edges at the scan's own resolution: for each side, average a strip across
+// the side into a brightness profile and take the outermost strong step (sub-pixel). Two halves per side give the tilt.
+function edgeAt(img,r,k,t0,t1,D,bgL){ // side k: 0 right,1 bottom,2 left,3 top; tangent range t0..t1 (local px); search ±D px
+  const n=[[1,0],[0,1],[-1,0],[0,-1]][k], tg=[-n[1],n[0]], e=(k%2?r.h:r.w)/2, seg=t1-t0, cw=Math.max(8,Math.min(600,Math.round(seg))), ch=2*D+1;
+  const th=r.a*Math.PI/180, co=Math.cos(th), si=Math.sin(th), rot=([x,y])=>[x*co-y*si, x*si+y*co];
+  const A=rot([tg[0]*seg/cw, tg[1]*seg/cw]), B=rot(n), b0=rot([n[0]*(e-D)+tg[0]*t0, n[1]*(e-D)+tg[1]*t0]), bx=r.cx+b0[0], by=r.cy+b0[1];
+  const det=A[0]*B[1]-B[0]*A[1]; if(Math.abs(det)<1e-9) return null;
+  // canvas -> image is [A B]·(X,Y)+b ; the canvas needs image -> canvas
+  const ia=B[1]/det, ib=-A[1]/det, ic=-B[0]/det, id=A[0]/det;
+  const c=document.createElement('canvas'); c.width=cw; c.height=ch; const g=c.getContext('2d',{willReadFrequently:true});
+  g.fillStyle='#fff'; g.fillRect(0,0,cw,ch); g.imageSmoothingQuality='high';
+  g.setTransform(ia,ib,ic,id,-(ia*bx+ic*by),-(ib*bx+id*by)); g.drawImage(img,0,0);
+  const dd=g.getImageData(0,0,cw,ch).data, P=new Float32Array(ch);
+  for(let y=0;y<ch;y++){ let t=0; for(let x=0;x<cw;x++){ const q=(y*cw+x)*4; t+=dd[q]*0.3+dd[q+1]*0.59+dd[q+2]*0.11; } P[y]=t/cw; }
+  // stop the outward search 3 px before the scan's own border (its edge shadow is not the card's edge)
+  const inImg=(o,tt)=>{ const u=n[0]*(e+o)+tg[0]*tt, v=n[1]*(e+o)+tg[1]*tt, x=r.cx+u*co-v*si, y=r.cy+u*si+v*co; return x>=3&&y>=3&&x<=img.width-4&&y<=img.height-4; };
+  let yMax=ch-2; while(yMax>1&&!(inImg(yMax+1-D,t0)&&inImg(yMax+1-D,t1))) yMax--;
+  const G=new Float32Array(ch); let mx=0; for(let y=1;y<=yMax;y++){ G[y]=Math.abs(P[y+1]-P[y-1]); if(G[y]>mx) mx=G[y]; }
+  if(mx<4) return null;
+  // the outermost clear step: a white card's faint outline beats the bolder print further inside
+  let yb=-1; for(let y=yMax;y>=1;y--){ if(G[y]>=Math.max(5,mx*0.12)&&G[y]>=G[y-1]&&G[y]>=G[y+1]&&(bgL==null||Math.abs(P[y+1]-bgL)<Math.abs(P[y-1]-bgL))){ yb=y; break; } } if(yb<0) return null;
+  const a=G[yb-1], bb=G[yb], cc=G[yb+1], den=a-2*bb+cc, sub=den<0?0.5*(a-cc)/den:0;
+  return yb+Math.max(-0.5,Math.min(0.5,sub))-D; }
+function snapCard(img,r,D0,bgL){ // bgL: brightness of the scanner background (the side of an edge that is outside) if(r.guess||r.whole) return;
+  const D=[0,0,0,0].map(()=>Math.max(D0,Math.round(0.03*Math.max(r.w,r.h)))); // search range per side
+  for(let it=0;it<3;it++){
+    // tilt: where the edge sits at each half of a side
+    const th=[]; for(let k=0;k<4;k++){ const L=(k%2?r.w:r.h), oa=edgeAt(img,r,k,-0.42*L,-0.08*L,D[k]), ob=edgeAt(img,r,k,0.08*L,0.42*L,D[k]); if(oa!=null&&ob!=null) th.push(-(ob-oa)/(0.5*L)); }
+    if(th.length>=2){ th.sort((p,q)=>p-q); const m=th.length%2?th[th.length>>1]:(th[th.length/2-1]+th[th.length/2])/2; if(Math.abs(m)<0.06) r.a+=m*180/Math.PI; }
+    // then move each side onto its edge
+    const off=[0,0,0,0]; for(let k=0;k<4;k++){ const L=(k%2?r.w:r.h), o=edgeAt(img,r,k,-0.4*L,0.4*L,D[k],bgL); if(o!=null){ off[k]=o; D[k]=Math.max(3,Math.ceil(D[k]/3)); } }
+    const du=(off[0]-off[2])/2, dv=(off[1]-off[3])/2, t=r.a*Math.PI/180;
+    r.w=Math.max(4,r.w+off[0]+off[2]); r.h=Math.max(4,r.h+off[1]+off[3]);
+    r.cx+=du*Math.cos(t)-dv*Math.sin(t); r.cy+=du*Math.sin(t)+dv*Math.cos(t);
+    if(off.every(o=>Math.abs(o)<0.3)) break; } }
 function convexHull(P){ P.sort((a,b)=>a[0]-b[0]||a[1]-b[1]); const cr=(o,a,b)=>(a[0]-o[0])*(b[1]-o[1])-(a[1]-o[1])*(b[0]-o[0]);
   const lo=[],up=[]; for(const p of P){ while(lo.length>=2&&cr(lo[lo.length-2],lo[lo.length-1],p)<=0) lo.pop(); lo.push(p); }
   for(let i=P.length-1;i>=0;i--){ const p=P[i]; while(up.length>=2&&cr(up[up.length-2],up[up.length-1],p)<=0) up.pop(); up.push(p); }
