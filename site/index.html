@@ -199,9 +199,14 @@ body.hasTray{padding-bottom:120px}
 .crop [hidden]{display:none!important}
 #cropModal,#scanModal{padding:0;place-items:stretch;background:var(--panel)}
 #scanCv{display:block;touch-action:none;max-width:100%}
-#scanAng{flex:1 1 140px;min-width:60px;max-width:360px}
-#scanAngV,#scanModal .crop-nudge .muted{white-space:nowrap}
-#scanAngV{min-width:44px;font-variant-numeric:tabular-nums}
+/* angle dial: tick ruler you drag sideways, degrees in a circle above */
+.angdial{display:flex;flex-direction:column;align-items:center;gap:4px;width:100%}
+.angrow{display:flex;align-items:center;gap:6px;width:100%;max-width:640px}
+.angrow .btn{padding:6px 10px;flex-shrink:0}
+.angbub{width:56px;height:56px;border-radius:50%;display:grid;place-items:center;background:conic-gradient(#e8a33d var(--p,0deg),color-mix(in srgb,#e8a33d 22%,transparent) 0)}
+.angbub input{width:48px;height:48px;border-radius:50%;border:0;background:var(--panel);color:#c9871f;text-align:center;font:600 15px/1 system-ui,sans-serif;font-variant-numeric:tabular-nums;padding:0}
+.angbub input::-webkit-inner-spin-button{display:none}
+#scanDial{flex:1;min-width:80px;height:40px;touch-action:none;cursor:ew-resize;display:block}
 .modal .box.crop{width:100%;max-width:none;height:100%;height:100dvh;border-radius:0;padding:10px max(12px,env(safe-area-inset-left,0px)) max(10px,env(safe-area-inset-bottom,0px));gap:8px;overflow:hidden}
 .crop-head,.crop-opts,.crop-nudge{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .crop-head .btn,.crop-nudge .btn{padding:6px 14px}
@@ -218,6 +223,7 @@ body.hasTray{padding-bottom:120px}
   <h1>極限片模擬台</h1>
   <p>上傳明信片當背景，把郵票和郵戳拖到想要的位置，依實際毫米尺寸預覽，再下載成圖片。</p>
   <a class="btn" href="letter.html" target="_blank" rel="noopener" style="margin-left:auto;text-decoration:none">寫索戳信</a>
+  <button class="btn" id="btnScanCut" type="button" title="把一起掃的極限片成品切成一張一張，原解析度 PNG、不加浮水印">裁切掃描檔</button><input type="file" id="fileScan" accept="image/*" hidden>
   <a class="btn" href="manual.html" target="_blank" rel="noopener" style="text-decoration:none">操作手冊</a>
 </header>
 
@@ -370,7 +376,7 @@ body.hasTray{padding-bottom:120px}
 </div></div>
 
 <div class="modal" id="scanModal" hidden><div class="box crop" role="dialog" aria-labelledby="scanTitle">
-  <div class="crop-head"><strong id="scanTitle">選一張明信片</strong><span class="spacer"></span><button class="btn" id="scanClose" type="button">取消</button><button class="btn primary" id="scanUse" type="button">使用這張</button></div>
+  <div class="crop-head"><strong id="scanTitle">選一張明信片</strong><span class="spacer"></span><button class="btn" id="scanClose" type="button">取消</button><button class="btn primary" id="scanUse" type="button">使用這張</button><button class="btn" id="scanDl" type="button" hidden>下載這張</button><button class="btn primary" id="scanDlAll" type="button" hidden>全部下載</button></div>
   <div class="crop-opts">
     <div class="seg" role="group" aria-label="選明信片" id="scanPick"></div>
     <button class="btn" type="button" id="scanTurn" aria-label="成品轉 90 度">轉向 90°</button>
@@ -379,13 +385,17 @@ body.hasTray{padding-bottom:120px}
   </div>
   <p class="hint" id="scanHint">已自動框好，直接按「使用這張」就行。要微調可拖四個角、拖框內移動，角度用下面的滑桿；▲ 是成品的上方。</p>
   <div class="crop-wrap" id="scanWrap"><canvas id="scanCv" aria-label="掃描檔，框出的是找到的明信片"></canvas></div>
-  <div class="crop-nudge" aria-label="角度微調" style="flex-wrap:nowrap"><span class="muted">角度</span><button class="btn" id="scanAngM" type="button" aria-label="逆時針 0.5 度">−0.5°</button><input type="range" id="scanAng" min="-15" max="15" step="0.1" value="0" aria-label="角度"><button class="btn" id="scanAngP" type="button" aria-label="順時針 0.5 度">+0.5°</button><span id="scanAngV">0.0°</span></div>
+  <div class="angdial" aria-label="角度">
+    <div class="angbub" id="scanBub"><input type="number" id="scanAngN" min="-45" max="45" step="0.1" value="0" inputmode="decimal" aria-label="角度（度）"></div>
+    <div class="angrow"><button class="btn" id="scanAngM" type="button" aria-label="逆時針 0.1 度">◀</button><canvas id="scanDial" aria-label="左右拖動刻度調整角度"></canvas><button class="btn" id="scanAngP" type="button" aria-label="順時針 0.1 度">▶</button></div>
+  </div>
 </div></div>
 
 <div class="modal" id="modal" hidden><div class="box">
   <strong>模擬圖</strong>
   <p class="hint" id="modalMsg">這個環境無法直接下載。長按或右鍵圖片即可儲存。</p>
   <img id="modalImg" alt="模擬的極限片圖片">
+  <button class="btn primary" id="modalShare" type="button" hidden>分享／儲存</button>
   <div class="btnrow"><button class="btn" id="modalClose" type="button">關閉</button></div>
 </div></div>
 
@@ -803,10 +813,12 @@ $('btnSaveSim').onclick=async()=>{
   bc&&bc.postMessage('sims');
   toast(`已儲存（共 ${sims.length} 張），按右上「寫索戳信」使用`);
 };
-$('modalClose').onclick=()=>{$('modal').hidden=true;};
+const modalMsg0=$('modalMsg').textContent;
+$('modalClose').onclick=()=>{$('modal').hidden=true; $('modalShare').hidden=true; $('modalMsg').textContent=modalMsg0;};
 // ---------- scan: find postcards on a white scan (runs only in the browser) ----------
-let scan=null; // {img, cards:[{auto,r:{cx,cy,w,h,a},turn,used}], sel}
-function findCards(img){
+let scan=null; // {img, cards:[{auto,r:{cx,cy,w,h,a},turn,used}], sel, mode:'export' for the scan-cutting tool}
+let scanSim=null; // the simulator's own scan, kept while the scan-cutting tool is open
+function findCards(img,keep){
   const M=640, s=Math.min(1,M/Math.max(img.width,img.height));
   const w=Math.max(8,Math.round(img.width*s)), h=Math.max(8,Math.round(img.height*s)), N=w*h;
   const c=document.createElement('canvas'); c.width=w; c.height=h;
@@ -850,7 +862,7 @@ function findCards(img){
     if((x1-x0)*(y1-y0)>N*0.5) return null;
     return [{cx:(x0+x1)/2/s, cy:(y0+y1)/2/s, w:(x1-x0)/s, h:(y1-y0)/s, a:0, guess:true}]; }
   const area=cards.reduce((t,r)=>t+r.w*r.h,0)/(img.width*img.height);
-  if(cards.length===1 && area>0.6) return null; // already a cropped card: use it as is
+  if(cards.length===1 && area>0.6 && !keep) return null; // already a cropped card: use it as is
   const rowH=img.height/3; cards.sort((p,q)=>Math.floor(p.cy/rowH)-Math.floor(q.cy/rowH)||p.cx-q.cx);
   return cards;
 }
@@ -874,14 +886,21 @@ function scanCorners(r){ const t=r.a*Math.PI/180, co=Math.cos(t), si=Math.sin(t)
 function toLocal(r,x,y){ const t=-r.a*Math.PI/180, dx=x-r.cx, dy=y-r.cy; return [dx*Math.cos(t)-dy*Math.sin(t), dx*Math.sin(t)+dy*Math.cos(t)]; }
 function openScan(){
   const pick=$('scanPick'); pick.innerHTML='';
-  scan.cards.forEach((cd,i)=>{ const b=document.createElement('button'); b.type='button'; b.textContent=`第 ${i+1} 張`+(cd.used?'（用過）':''); b.onclick=()=>{scan.sel=i; syncScan();}; pick.appendChild(b); });
+  const ex=scan.mode==='export';
+  scan.cards.forEach((cd,i)=>{ const b=document.createElement('button'); b.type='button'; b.textContent=`第 ${i+1} 張`+(cd.used?(ex?'（已存）':'（用過）'):''); b.onclick=()=>{scan.sel=i; syncScan();}; pick.appendChild(b); });
   pick.hidden=scan.cards.length<2;
+  $('scanUse').hidden=ex; $('scanWhole').hidden=ex; $('scanDl').hidden=!ex; $('scanDlAll').hidden=!ex;
+  $('scanDl').textContent=scan.cards.length>1?'下載這張':'下載'; $('scanDlAll').hidden=!ex||scan.cards.length<2;
+  $('scanDl').classList.toggle('primary',scan.cards.length<2); $('scanClose').textContent=ex?'關閉':'取消';
   const c0=scan.cards[0].auto;
+  if(ex){ $('scanTitle').textContent=scan.cards.length>1?`裁切掃描檔：找到 ${scan.cards.length} 張`:c0.guess?'裁切掃描檔：沒找到邊，請拖框對齊':'裁切掃描檔';
+    $('scanHint').textContent='拖四個角或四條邊對齊明信片、拖框內移動，下面的刻度左右拖動調角度（◀ ▶ 每次 0.1°）。▲ 是成品的上方。下載的是原掃描解析度 PNG，不加浮水印。';
+    $('scanModal').hidden=false; layoutScan(); syncScan(); return; }
   $('scanTitle').textContent=scan.cards.length>1?`找到 ${scan.cards.length} 張明信片，選一張`:c0.whole?'裁切／轉正':c0.guess?'沒找到明信片的邊，先框出圖案範圍，請拖四個角對齊':'找到 1 張明信片';
-  $('scanHint').textContent=(c0.whole?'拖四個角裁切、拖框內移動，角度用下面的滑桿轉正。':c0.guess?'淺色明信片在白底上看不清楚邊，請把框的四個角拖到明信片的角上。':'已自動框好，直接按「使用這張」就行。要微調可拖四個角、拖框內移動，角度用下面的滑桿。')+'▲ 是成品的上方。';
+  $('scanHint').textContent=(c0.whole?'拖四個角或四條邊裁切、拖框內移動，角度用下面的刻度轉正。':c0.guess?'淺色明信片在白底上看不清楚邊，請把框的四個角拖到明信片的角上。':'已自動框好，直接按「使用這張」就行。要微調可拖四個角或四條邊、拖框內移動，角度用下面的刻度。')+'▲ 是成品的上方。';
   $('scanModal').hidden=false; layoutScan(); syncScan();
 }
-function closeScan(){ $('scanModal').hidden=true; $('btnScanMore').hidden=!scan; }
+function closeScan(){ $('scanModal').hidden=true; if(scan&&scan.mode==='export') scan=scanSim; $('btnScanMore').hidden=!scan; }
 function layoutScan(){ if(!scan||$('scanModal').hidden) return; const wr=$('scanWrap'), cv=$('scanCv');
   // show only the part of the scan that holds the cards, so they are as large as possible
   const iw=scan.img.width, ih=scan.img.height; let x0=iw,y0=ih,x1=0,y1=0;
@@ -893,7 +912,7 @@ function layoutScan(){ if(!scan||$('scanModal').hidden) return; const wr=$('scan
   cv.width=Math.round(vw*k*dpr); cv.height=Math.round(vh*k*dpr); scanV={k,dpr,x:x0,y:y0}; drawScan(); }
 function syncScan(){ const cd=scanCard();
   [...$('scanPick').children].forEach((b,i)=>b.setAttribute('aria-pressed',String(i===scan.sel)));
-  $('scanAng').value=Math.max(-15,Math.min(15,cd.r.a)); $('scanAngV').textContent=(cd.r.a>0?'+':'')+cd.r.a.toFixed(1)+'°'; drawScan(); }
+  syncDial(); drawScan(); }
 function pathRect(g,r,k){ const c=scanCorners(r); g.beginPath(); c.forEach(([x,y],i)=>i?g.lineTo(x*k,y*k):g.moveTo(x*k,y*k)); g.closePath(); }
 function drawScan(){ if(!scanV) return; const cv=$('scanCv'), g=cv.getContext('2d'), {k,dpr}=scanV, cd=scanCard(), r=cd.r;
   g.setTransform(dpr,0,0,dpr,0,0); g.clearRect(0,0,cv.width,cv.height); g.translate(-scanV.x*k,-scanV.y*k);
@@ -912,16 +931,26 @@ function drawScan(){ if(!scanV) return; const cv=$('scanCv'), g=cv.getContext('2
 }
 let scanDrag=null;
 function scanPt(e){ const b=$('scanCv').getBoundingClientRect(); return [(e.clientX-b.left)/scanV.k+scanV.x, (e.clientY-b.top)/scanV.k+scanV.y]; }
+// which side of the box the point is on (within tol): [sx,sy] in box units, or null
+function scanEdge(r,x,y,tol){ const [u,v]=toLocal(r,x,y), hw=r.w/2, hh=r.h/2;
+  if(Math.abs(v)<=hh&&Math.abs(Math.abs(u)-hw)<tol) return [u<0?-1:1,0];
+  if(Math.abs(u)<=hw&&Math.abs(Math.abs(v)-hh)<tol) return [0,v<0?-1:1];
+  return null; }
 function inRect(r,x,y){ const [u,v]=toLocal(r,x,y); return Math.abs(u)<=r.w/2&&Math.abs(v)<=r.h/2; }
 $('scanCv').addEventListener('pointerdown',e=>{ if(!scan) return; const [x,y]=scanPt(e), r=scanCard().r, tol=22/scanV.k;
   let hit=-1; scanCorners(r).forEach(([cx,cy],i)=>{ if(hit<0&&Math.hypot(cx-x,cy-y)<tol) hit=i; });
   if(hit>=0){ const c=scanCorners(r)[hit]; scanDrag={mode:'corner', ox:-c[2]*r.w/2, oy:-c[3]*r.h/2}; }
+  else if(scanEdge(r,x,y,tol)) { const ed=scanEdge(r,x,y,tol); scanDrag={mode:'edge', sx:ed[0], sy:ed[1], f:ed[0]?-ed[0]*r.w/2:-ed[1]*r.h/2}; }
   else if(inRect(r,x,y)) scanDrag={mode:'move', x, y};
   else { const i=scan.cards.findIndex(o=>inRect(o.r,x,y)); if(i>=0){ scan.sel=i; syncScan(); scanDrag={mode:'move',x,y}; } else return; }
   $('scanCv').setPointerCapture(e.pointerId); e.preventDefault(); });
-$('scanCv').addEventListener('pointermove',e=>{ if(!scanDrag) { if(scan&&scanV&&e.pointerType==='mouse'){ const [x,y]=scanPt(e), r=scanCard().r, tol=22/scanV.k; $('scanCv').style.cursor=scanCorners(r).some(([cx,cy])=>Math.hypot(cx-x,cy-y)<tol)?'nwse-resize':(scan.cards.some(o=>inRect(o.r,x,y))?'move':'default'); } return; }
+$('scanCv').addEventListener('pointermove',e=>{ if(!scanDrag) { if(scan&&scanV&&e.pointerType==='mouse'){ const [x,y]=scanPt(e), r=scanCard().r, tol=22/scanV.k; const ed=scanEdge(r,x,y,tol); $('scanCv').style.cursor=scanCorners(r).some(([cx,cy])=>Math.hypot(cx-x,cy-y)<tol)?'nwse-resize':ed?((Math.abs(r.a)<45)===!!ed[0]?'ew-resize':'ns-resize'):(scan.cards.some(o=>inRect(o.r,x,y))?'move':'default'); } return; }
   const [x,y]=scanPt(e), r=scanCard().r;
   if(scanDrag.mode==='move'){ r.cx+=x-scanDrag.x; r.cy+=y-scanDrag.y; scanDrag.x=x; scanDrag.y=y; }
+  else if(scanDrag.mode==='edge'){ // move one side only; the opposite side stays put
+    const [u,v]=toLocal(r,x,y), {sx,f}=scanDrag, p=sx?u:v, min=20/scanV.k, n=Math.max(min,Math.abs(p-f)), m=f+(p>=f?1:-1)*n/2;
+    const mu=sx?m:0, mv=sx?0:m, t=r.a*Math.PI/180;
+    r.cx+=mu*Math.cos(t)-mv*Math.sin(t); r.cy+=mu*Math.sin(t)+mv*Math.cos(t); if(sx) r.w=n; else r.h=n; scanDrag.f=f-m; }
   else { const [u,v]=toLocal(r,x,y), {ox,oy}=scanDrag, min=20/scanV.k;
     const nw=Math.max(min,Math.abs(u-ox)), nh=Math.max(min,Math.abs(v-oy)), su=u>=ox?1:-1, sv=v>=oy?1:-1;
     const mu=ox+su*nw/2, mv=oy+sv*nh/2, t=r.a*Math.PI/180;
@@ -930,9 +959,34 @@ $('scanCv').addEventListener('pointermove',e=>{ if(!scanDrag) { if(scan&&scanV&&
     scanDrag.ox=ox-mu; scanDrag.oy=oy-mv; r.cx=ncx; r.cy=ncy; r.w=nw; r.h=nh; }
   drawScan(); });
 const endScanDrag=()=>{scanDrag=null;}; $('scanCv').addEventListener('pointerup',endScanDrag); $('scanCv').addEventListener('pointercancel',endScanDrag);
-function setScanAng(a){ const r=scanCard().r; r.a=Math.round(Math.max(-45,Math.min(45,a))*10)/10; syncScan(); }
-$('scanAng').oninput=e=>setScanAng(+e.target.value);
-$('scanAngM').onclick=()=>setScanAng(scanCard().r.a-0.5); $('scanAngP').onclick=()=>setScanAng(scanCard().r.a+0.5);
+function setScanAng(a){ if(!isFinite(a)) a=0; const r=scanCard().r; r.a=Math.round(Math.max(-45,Math.min(45,a))*10)/10; syncScan(); }
+// angle dial: a tick ruler that slides under a fixed centre line, like a phone's photo straighten tool
+const DIAL_PX=9; // screen px per degree
+function syncDial(){ if(!scan) return; const a=scanCard().r.a, n=$('scanAngN');
+  if(document.activeElement!==n) n.value=a.toFixed(1);
+  $('scanBub').style.setProperty('--p',(Math.abs(a)/45*360).toFixed(1)+'deg'); drawDial(); }
+function drawDial(){ const cv=$('scanDial'), W=cv.clientWidth, H=cv.clientHeight; if(!W||!scan) return; const dpr=window.devicePixelRatio||1;
+  if(cv.width!==Math.round(W*dpr)) { cv.width=Math.round(W*dpr); cv.height=Math.round(H*dpr); }
+  const g=cv.getContext('2d'), a=scanCard().r.a, cx=W/2, st=getComputedStyle(document.documentElement), fg=st.getPropertyValue('--fg')||'#1d2422', mu=st.getPropertyValue('--muted')||'#5d6865';
+  g.setTransform(dpr,0,0,dpr,0,0); g.clearRect(0,0,W,H);
+  const lo=Math.max(-45,Math.ceil(a-cx/DIAL_PX)), hi=Math.min(45,Math.floor(a+cx/DIAL_PX));
+  for(let d=lo; d<=hi; d++){ const x=cx+(d-a)*DIAL_PX, far=Math.min(1,Math.abs(x-cx)/cx), big=d%5===0;
+    g.globalAlpha=1-far*0.75; g.fillStyle=big?fg:mu; const th=big?18:12; g.fillRect(Math.round(x)-(big?1:0.5),H-th-4,big?2:1,th);
+    if(d===0){ g.beginPath(); g.arc(x,6,3,0,Math.PI*2); g.fill(); }
+    else if(d%15===0){ g.font='10px system-ui,sans-serif'; g.textAlign='center'; g.fillText(String(d),x,10); } }
+  g.globalAlpha=1; g.fillStyle='#e8a33d'; g.fillRect(cx-1.5,8,3,H-8); }
+let dialDrag=null;
+$('scanDial').addEventListener('pointerdown',e=>{ if(!scan) return; dialDrag={x:e.clientX, a:scanCard().r.a}; $('scanDial').setPointerCapture(e.pointerId); e.preventDefault(); });
+$('scanDial').addEventListener('pointermove',e=>{ if(!dialDrag) return; setScanAng(dialDrag.a-(e.clientX-dialDrag.x)/DIAL_PX); });
+const endDial=()=>{dialDrag=null;}; $('scanDial').addEventListener('pointerup',endDial); $('scanDial').addEventListener('pointercancel',endDial);
+$('scanDial').addEventListener('wheel',e=>{ if(!scan) return; e.preventDefault(); const dd=Math.abs(e.deltaX)>Math.abs(e.deltaY)?e.deltaX:e.deltaY; setScanAng(scanCard().r.a+(dd>0?0.1:-0.1)); },{passive:false});
+$('scanAngN').addEventListener('change',e=>{ setScanAng(parseFloat(String(e.target.value).replace('−','-'))); e.target.value=scanCard().r.a.toFixed(1); });
+// hold ◀ ▶ to keep turning
+function holdStep(id,d){ let t=null, iv=null; const b=$(id), stop=()=>{clearTimeout(t); clearInterval(iv); t=iv=null;};
+  b.addEventListener('pointerdown',e=>{ if(!scan) return; e.preventDefault(); setScanAng(scanCard().r.a+d); t=setTimeout(()=>{iv=setInterval(()=>setScanAng(scanCard().r.a+d),70);},400); });
+  ['pointerup','pointerleave','pointercancel'].forEach(k=>b.addEventListener(k,stop));
+  b.addEventListener('keydown',e=>{ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); setScanAng(scanCard().r.a+d); } }); }
+holdStep('scanAngM',-0.1); holdStep('scanAngP',0.1);
 $('scanTurn').onclick=()=>{ const cd=scanCard(); cd.turn=(cd.turn+1)%4; drawScan(); };
 $('scanReset').onclick=()=>{ const cd=scanCard(); cd.r={...cd.auto}; syncScan(); };
 $('scanClose').onclick=closeScan;
@@ -943,8 +997,48 @@ $('scanUse').onclick=()=>{ const cd=scanCard(), r=cd.r, cap=Math.min(1,4200/Math
   g.imageSmoothingQuality='high'; g.translate(c.width/2,c.height/2); g.rotate(cd.turn*Math.PI/2); g.scale(cap,cap); g.rotate(-r.a*Math.PI/180); g.translate(-r.cx,-r.cy);
   g.drawImage(scan.img,0,0); cd.used=true; closeScan();
   useBg(c, scan.cards.some(o=>!o.used)?'已換上，其他張可按「裁切／轉正」再選':undefined); };
+// ---------- 裁切掃描檔: cut finished maxicards out of a scan at the scan's own resolution ----------
+const isIOS=/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+function stampName(){ const d=new Date(), p=n=>String(n).padStart(2,'0'); return `${d.getFullYear()}${p(d.getMonth()+1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}`; }
+$('btnScanCut').onclick=()=>$('fileScan').click();
+$('fileScan').onchange=async e=>{ const f=e.target.files[0]; e.target.value=''; if(!f) return;
+  try{ const img=await loadImg(URL.createObjectURL(f)); let cards=null; try{ cards=findCards(img,true); }catch(err){ cards=null; }
+    if(!cards) cards=[{cx:img.width/2, cy:img.height/2, w:img.width, h:img.height, a:0, whole:true}];
+    if(!scan||scan.mode!=='export') scanSim=scan;
+    scan={img, mode:'export', base:stampName(), cards:cards.map(r=>({auto:r, r:{...r}, turn:0, used:false})), sel:0}; openScan(); }
+  catch{ toast('這個檔案無法讀取，請換一張 JPG 或 PNG'); } };
+// full-resolution cut, no watermark; only shrinks past what the browser can hold in one canvas
+function cutScan(cd){ const r=cd.r, maxA=isIOS?16.7e6:100e6, cap=Math.min(1,Math.sqrt(maxA/(r.w*r.h)), 16000/Math.max(r.w,r.h));
+  const w=Math.max(1,Math.round(r.w*cap)), h=Math.max(1,Math.round(r.h*cap)), odd=cd.turn%2;
+  const c=document.createElement('canvas'); c.width=odd?h:w; c.height=odd?w:h; const g=c.getContext('2d');
+  g.imageSmoothingQuality='high'; g.translate(c.width/2,c.height/2); g.rotate(cd.turn*Math.PI/2); g.scale(cap,cap); g.rotate(-r.a*Math.PI/180); g.translate(-r.cx,-r.cy);
+  g.drawImage(scan.img,0,0); return {c,cap}; }
+const toPng=c=>new Promise((ok,no)=>c.toBlob(b=>b?ok(b):no(new Error('png')),'image/png'));
+async function saveFiles(files){ // files: [{name, blob}]
+  if(downloads){ for(const f of files){ try{ await downloads.save({filename:f.name,data:f.blob}); }catch(err){ if(err&&err.code==='declined') return false; } } return true; }
+  const fl=files.map(f=>new File([f.blob],f.name,{type:'image/png'}));
+  if(window.claude){ $('modalImg').src=URL.createObjectURL(files[0].blob); $('modal').hidden=false; return true; }
+  // phones: the share sheet can 「儲存影像」 straight to the photo library, all cards at once
+  if(matchMedia('(pointer:coarse)').matches && navigator.canShare && navigator.canShare({files:fl})){
+    try{ await navigator.share({files:fl}); return true; }
+    catch(err){ if(err&&err.name==='AbortError') return false;
+      // the share sheet needs a fresh tap after a slow PNG encode
+      const b=$('modalShare'); $('modalMsg').textContent=`已準備好 ${fl.length} 張 PNG，按「分享／儲存」存到相簿或檔案。`; $('modalImg').src=URL.createObjectURL(files[0].blob); b.hidden=false;
+      b.onclick=async()=>{ try{ await navigator.share({files:fl}); $('modal').hidden=true; }catch(e2){} }; $('modal').hidden=false; return true; } }
+  for(const f of files){ const u=URL.createObjectURL(f.blob), a=document.createElement('a'); a.href=u; a.download=f.name; document.body.appendChild(a); a.click(); setTimeout(()=>{a.remove();URL.revokeObjectURL(u);},4000); await new Promise(r=>setTimeout(r,350)); }
+  return true; }
+async function exportScan(idx){ if(!scan||scan.mode!=='export') return; const btns=[$('scanDl'),$('scanDlAll')]; btns.forEach(b=>b.disabled=true);
+  toast(idx.length>1?`正在產生 ${idx.length} 張 PNG…`:'正在產生 PNG…');
+  try{ let small=1; const files=[];
+    for(const i of idx){ const {c,cap}=cutScan(scan.cards[i]); small=Math.min(small,cap); files.push({name:`${scan.base}_${i+1}.png`, blob:await toPng(c)}); c.width=c.height=0; }
+    if(await saveFiles(files)){ idx.forEach(i=>scan.cards[i].used=true); const sel=scan.sel; openScan(); scan.sel=sel; syncScan();
+      toast(small<1?`圖太大，瀏覽器只能存 ${Math.round(small*100)}% 尺寸`:(files.length>1?`已存 ${files.length} 張（原解析度）`:'已存（原解析度）')); } }
+  catch(err){ toast('存檔失敗，圖可能太大，請換解析度低一點的掃描檔'); }
+  finally{ btns.forEach(b=>b.disabled=false); } }
+$('scanDl').onclick=()=>exportScan([scan.sel]);
+$('scanDlAll').onclick=()=>exportScan(scan.cards.map((_,i)=>i));
 $('btnScanMore').onclick=()=>{ if(!scan) return; const i=scan.cards.findIndex(o=>!o.used); if(i>=0) scan.sel=i; openScan(); };
-window.addEventListener('resize',()=>layoutScan()); if(window.visualViewport) visualViewport.addEventListener('resize',()=>layoutScan());
+window.addEventListener('resize',()=>{layoutScan(); drawDial();}); if(window.visualViewport) visualViewport.addEventListener('resize',()=>layoutScan());
 
 function toast(msg){const t=document.createElement('div'); t.className='toast'; t.textContent=msg; document.body.appendChild(t); setTimeout(()=>t.remove(),2200);}
 
