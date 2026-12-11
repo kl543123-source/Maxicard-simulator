@@ -129,6 +129,11 @@ header.top p{margin:0;color:var(--muted);font-size:13px}
 .soon .fb,#daybox .fb,#approx .fb{color:#1f6fb2}
 .fz{font:inherit;font-size:12.5px;border:1px solid #1f6fb2;background:#1f6fb2;color:#fff;border-radius:999px;padding:1px 9px;margin:3px 3px 0 0;cursor:pointer}
 .kw.fkw{border-color:#1f6fb2;color:#1f6fb2}
+.kw.on{background:#c0392b;color:#fff}.kw.fkw.on{background:#1f6fb2;color:#fff}
+:root:not([data-theme="light"]) .kw.on{color:#fff!important;background:#c0392b}:root:not([data-theme="light"]) .kw.fkw.on{background:#2b6fae}
+.qop{white-space:nowrap;padding-left:10px;padding-right:10px}.qop b{font-size:15px}
+.kwsel{position:sticky;top:0;z-index:2;display:flex;align-items:center;gap:6px;flex-wrap:wrap;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:5px 8px;margin:0 0 6px;font-size:13px}
+.kwsel .kq{flex:1;min-width:8em;font-weight:600;word-break:break-all}.kwsel button{font:inherit;font-size:12.5px;border:1px solid var(--line);background:var(--panel-2);color:var(--fg);border-radius:6px;padding:2px 8px;cursor:pointer}
 .calsh{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 6px}
 .calsh button{font:inherit;font-size:12.5px;border:1px solid var(--line);background:var(--panel);color:var(--muted);border-radius:999px;padding:2px 10px;cursor:pointer}
 .calsh button[aria-pressed="true"].n{border-color:#c0392b;color:#c0392b;font-weight:700}
@@ -273,17 +278,18 @@ body.hasTray{padding-bottom:120px}
       <div class="years" id="years" role="group" aria-label="發行年份"></div>
       <div class="years" id="subs" role="group" aria-label="郵戳種類" hidden></div>
       <div class="years" id="fprefs" role="group" aria-label="都道府縣" hidden><label>都道府縣 <select id="fpref"></select></label></div>
-      <div class="qrow"><input class="search" id="q" type="search" placeholder="搜尋郵票、郵戳、地名、圖案說明（例：桜）"><button class="btn" type="button" id="calT" aria-expanded="false">▸ 節日</button></div>
+      <div class="qrow"><input class="search" id="q" type="search" placeholder="搜尋郵票、郵戳、地名、圖案說明（例：桜）"><button class="btn qop" type="button" id="qOp" title="把搜尋欄的詞一鍵改成交集（都要有）或聯集（有一個就好）">∩ 交集</button><button class="btn" type="button" id="calT" aria-expanded="false">▸ 節日</button></div>
       <div class="cal" id="cal" hidden>
+        <div class="kwsel" id="kwSel" hidden><span class="kq" id="kwSelQ"></span><button type="button" id="kwClr">清除</button><button type="button" id="kwGo">看結果 ↓</button></div>
         <div class="calsh" role="group" aria-label="顯示"><button type="button" class="n" id="shN" aria-pressed="true">全國節日</button><button type="button" class="f" id="shF" aria-pressed="true">地方祭典</button></div>
-        <p class="hint" style="margin:0 0 6px">紅＝全國節日，藍＝風景印上畫到的地方祭典。點按鈕直接搜尋。</p>
+        <p class="hint" style="margin:0 0 6px">紅＝全國節日，藍＝風景印上畫到的地方祭典。點標籤加進搜尋欄，可連點多個（預設聯集），再點一次取消。</p>
         <ul class="soon" id="soon"></ul>
         <div class="mhead"><button type="button" id="mPrev" aria-label="上個月">◀</button><strong id="mTitle"></strong><button type="button" id="mNext" aria-label="下個月">▶</button><span class="hint">點有框的日期看詳細</span></div>
         <div class="mgrid" id="mgrid"></div>
         <div id="daybox" style="margin-top:8px;font-size:13px"></div>
         <div id="approx" style="margin-top:8px;font-size:13px"></div>
       </div>
-      <p class="qtip" id="qtip">多個詞：<b>空格</b>或 <b>X</b>＝都要有（京都X花火）；<b>U</b> 或 <b>｜</b>＝有一個就好（犬U神社）</p>
+      <p class="qtip" id="qtip">多個詞：<b>空格</b>或 <b>X</b>＝都要有（京都X花火）；<b>U</b> 或 <b>｜</b>＝有一個就好（犬U神社）。旁邊的按鈕可一鍵切換交集／聯集；節日標籤可連點多個，預設聯集。</p>
       <p class="hint" style="margin:0">點圖選取（可多選），下方會出現「放上明信片」「試搭」。全張點了會開裁切；右上 i 看說明與原始頁面。</p>
       <div class="ratiobar" id="shareBar" hidden><span id="shareMsg"></span><button class="btn primary" type="button" id="shareBtn">分享給大家</button></div>
       <div class="list" id="list"><p class="empty">圖庫載入中…</p></div>
@@ -1362,10 +1368,13 @@ const T0=(()=>{const n=new Date(new Date().toLocaleString('en-US',{timeZone:'Asi
 const QOPS={x:'\u0001','ｘ':'\u0001','×':'\u0001','＆':'\u0001','&':'\u0001','+':'\u0001','＋':'\u0001','∩':'\u0001',
   u:'\u0002','ｕ':'\u0002','｜':'\u0002','|':'\u0002','∪':'\u0002'};
 const isAN=ch=>!!ch&&/[a-z0-9ａ-ｚ０-９]/.test(ch);
+function qTok(q){ let t=''; for(let i=0;i<q.length;i++){ const ch=q[i], op=QOPS[ch.toLowerCase()];
+    if(op&&(!/[xｘuｕ]/i.test(ch)||(!isAN((q[i-1]||'').toLowerCase())&&!isAN((q[i+1]||'').toLowerCase())))) t+=op; else t+=/\s/.test(ch)?'\u0001':ch; }
+  return t.replace(/\u0001*\u0002[\u0001\u0002]*/g,'\u0002'); } // 「京都 U 犬」U 旁邊的空格不算交集
+// 搜尋欄原文拆成 [[詞或詞],[且…]]（不改字，給切換按鈕用）
+const qGroups=q=>qTok(q).split('\u0001').map(g=>g.split('\u0002').map(p=>p.trim()).filter(Boolean)).filter(g=>g.length);
 function qParse(q){ if(qParse.k===q) return qParse.v;
-  let t=''; for(let i=0;i<q.length;i++){ const ch=q[i], op=QOPS[ch];
-    if(op&&(!/[xｘuｕ]/.test(ch)||(!isAN(q[i-1])&&!isAN(q[i+1])))) t+=op; else t+=/\s/.test(ch)?'\u0001':ch; }
-  t=t.replace(/東京都/g,'東京').replace(/臺/g,'台');
+  let t=qTok(q).replace(/東京都/g,'東京').replace(/臺/g,'台');
   let v=t.split('\u0001').map(g=>g.split('\u0002').map(p=>p.trim()).filter(Boolean)).filter(g=>g.length);
   if(!v.length) v=[[q.trim()]];
   qParse.k=q; qParse.v=v; return v; }
@@ -1393,10 +1402,30 @@ function festLine(f,when,extra){ return `<b class="fb">${escH(when)} ${escH(f.na
 function rangeTxt(x){ return x.start===x.end?md2(x.start):md2(x.start)+'–'+md2(x.end); }
 function lineFor(x,extra){ return x.e.f?festLine(x.e.f,rangeTxt(x),extra):`<b>${escH(md2(x.d))} ${escH(x.e.name)}</b>（${escH(x.e.zh)}${escH(extra||'')}）<br>${kwBtns(x.e)}`; }
 const calGo=()=>{ if(!$('cal').hidden) $('calT').click(); $('q').scrollIntoView({behavior:'smooth',block:'start'}); };
-function bindKw(box){ box.querySelectorAll('.kw').forEach(b=>b.onclick=async()=>{ FEST=null; $('q').value=b.dataset.k; if(state.country!=='jp') await setCountry('jp'); onSearch(); calGo(); });
+// 交集／聯集切換：qMode = 搜尋欄目前的模式（兩個詞以上才看得出來；只有一個詞時沿用上次選的，預設聯集）
+let qModePick='U';
+function qMode(){ const g=qGroups($('q').value), n=g.reduce((a,x)=>a+x.length,0); if(n<2) return qModePick;
+  if(g.length===1) return 'U'; if(g.every(x=>x.length===1)) return 'X'; return 'mix'; }
+// 用 X／U 把詞串起來；詞的頭尾是英數字時加空格，免得 X、U 黏成單字
+function qJoin(terms,op){ return terms.reduce((a,t)=>!a?t:a+((isAN(a.slice(-1).toLowerCase())||isAN(t[0].toLowerCase()))?' '+op+' ':op)+t,''); }
+function qOpShow(){ const m=qMode(), b=$('qOp'); b.innerHTML=m==='U'?'<b>∪</b> 聯集':m==='X'?'<b>∩</b> 交集':'<b>∩∪</b> 混合';
+  b.title=(m==='U'?'目前：聯集（有一個就好）。按一下改成交集':m==='X'?'目前：交集（都要有）。按一下改成聯集':'目前交集、聯集混用。按一下全部改成聯集'); syncKw(); }
+$('qOp').onclick=()=>{ const g=qGroups($('q').value), terms=g.flat(), m=qMode(), to=m==='U'?'X':'U';
+  qModePick=to; if(terms.length>1){ if(FEST&&festOn($('q').value.trim().toLowerCase())) FEST=null; $('q').value=qJoin(terms,to); onSearch(); } else qOpShow(); };
+// 節日標籤：點一下加進搜尋欄（依目前模式串起來，預設聯集），再點一下拿掉；日曆不收起，可以連點
+function syncKw(){ const t=new Set(qGroups($('q').value).flat()), fe=FEST&&festOn($('q').value.trim().toLowerCase());
+  document.querySelectorAll('#cal .kw').forEach(b=>{ const on=!fe&&t.has(b.dataset.k); b.classList.toggle('on',on); b.setAttribute('aria-pressed',String(on)); });
+  const n=fe?0:[...document.querySelectorAll('#cal .kw.on')].length; $('kwSel').hidden=!n; if(n) $('kwSelQ').textContent='已選 '+n+' 個：'+$('q').value.trim(); }
+$('kwClr').onclick=()=>{ $('q').value=''; FEST=null; onSearch(); };
+$('kwGo').onclick=calGo;
+function bindKw(box){ box.querySelectorAll('.kw').forEach(b=>b.onclick=async()=>{ const k=b.dataset.k, cur=$('q').value.trim();
+    let g=(FEST&&festOn(cur.toLowerCase()))?[]:qGroups(cur); const m=qMode(); FEST=null;
+    if(g.some(x=>x.includes(k))) g=g.map(x=>x.filter(y=>y!==k)).filter(x=>x.length);
+    else if(m==='X'||!g.length) g.push([k]); else g[g.length-1].push(k);
+    $('q').value=qJoin(g.map(x=>qJoin(x,'U')),'X'); if(state.country!=='jp') await setCountry('jp'); onSearch(); });
   box.querySelectorAll('.fz').forEach(b=>b.onclick=async()=>{ const f=FL.find(x=>x.name===b.dataset.f); if(!f) return;
     FEST={q:f.name.toLowerCase(),ids:new Set(f.ids)}; $('q').value=f.name; if(state.country!=='jp') await setCountry('jp');
-    state.sub='風景印'; setTab('mark'); onSearch(); calGo(); }); }
+    state.sub='風景印'; setTab('mark'); onSearch(); calGo(); }); syncKw(); }
 let mOff=0, FL=[];
 function drawMonth(){ const m=new Date(T0.getFullYear(),T0.getMonth()+mOff,1), last=new Date(m.getFullYear(),m.getMonth()+1,0);
   $('mTitle').textContent=m.getFullYear()+' 年 '+(m.getMonth()+1)+' 月'; $('mPrev').disabled=mOff<=0; $('mNext').disabled=mOff>=11;
@@ -1434,7 +1463,7 @@ $('mPrev').onclick=()=>{mOff--;drawMonth()}; $('mNext').onclick=()=>{mOff++;draw
 $('calT').onclick=()=>{ const open=$('cal').hidden; $('cal').hidden=!open; $('calT').setAttribute('aria-expanded',String(open)); $('calT').textContent=(open?'▾':'▸')+' 節日';
   if(open&&!EV.length) initCal(); try{ localStorage.setItem('maxicard.calOpen',open?'1':''); }catch{} };
 // 搜尋時郵票要查全部年份（不然只會找到目前載入的那一年）
-function onSearch(){ const q=$('q').value.trim(); if(q){ ensureMarks(); if(state.country==='jp') ensureExtra('all');
+function onSearch(){ const q=$('q').value.trim(); qOpShow(); if(q){ ensureMarks(); if(state.country==='jp') ensureExtra('all');
   const D=DATA[state.country]; if(state.tab==='stamp'&&D.yearIndex&&D.yearIndex.some(e=>!D.loaded.has(e.year))) loadYear('all').then(()=>{ renderList(); }); } renderList(); }
 function setTab(t){state.tab=t; $('tabStamp').setAttribute('aria-selected',String(t==='stamp')); $('tabMark').setAttribute('aria-selected',String(t==='mark')); $('years').hidden=t!=='stamp'; renderSubs(); renderList(); if(t==='mark'){ ensureMarks(); ensureExtra(state.sub); } else if($('q').value.trim()) onSearch(); }
 // postmark categories kept in their own file, loaded only when that category (or 全部) is picked
