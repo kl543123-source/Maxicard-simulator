@@ -379,7 +379,7 @@ body.hasTray{padding-bottom:120px}
   <div class="crop-head"><strong id="scanTitle">選一張明信片</strong><span class="spacer"></span><button class="btn" id="scanClose" type="button">取消</button><button class="btn primary" id="scanUse" type="button">使用這張</button><button class="btn" id="scanDl" type="button" hidden>下載這張</button><button class="btn primary" id="scanDlAll" type="button" hidden>全部下載</button></div>
   <div class="crop-opts">
     <div class="seg" role="group" aria-label="選明信片" id="scanPick"></div>
-    <button class="btn" type="button" id="scanTurn" aria-label="成品轉 90 度">轉向 90°</button>
+    <span class="muted" style="font-size:13px">哪邊朝上</span><div class="seg" role="group" aria-label="成品的哪一邊朝上" id="scanUp"><button type="button" data-t="0" aria-label="上邊朝上">▲</button><button type="button" data-t="3" aria-label="右邊朝上">▶</button><button type="button" data-t="2" aria-label="下邊朝上">▼</button><button type="button" data-t="1" aria-label="左邊朝上">◀</button></div>
     <button class="btn" type="button" id="scanReset">重設框</button>
     <button class="btn" type="button" id="scanAdd" title="自動沒框到的那張，自己加一個框再拖到位置">＋ 加一個框</button>
     <button class="btn" type="button" id="scanDel" hidden>刪掉這個框</button>
@@ -986,6 +986,7 @@ function layoutScan(){ if(!scan||$('scanModal').hidden) return; const wr=$('scan
   cv.width=Math.round(vw*k*dpr); cv.height=Math.round(vh*k*dpr); scanV={k,dpr,x:x0,y:y0}; drawScan(); }
 function syncScan(){ const cd=scanCard();
   [...$('scanPick').children].forEach((b,i)=>b.setAttribute('aria-pressed',String(i===scan.sel)));
+  [...$('scanUp').children].forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.t===cd.turn)));
   syncDial(); drawScan(); }
 function pathRect(g,r,k){ const c=scanCorners(r); g.beginPath(); c.forEach(([x,y],i)=>i?g.lineTo(x*k,y*k):g.moveTo(x*k,y*k)); g.closePath(); }
 function drawScan(){ if(!scanV) return; const cv=$('scanCv'), g=cv.getContext('2d'), {k,dpr}=scanV, cd=scanCard(), r=cd.r;
@@ -1084,7 +1085,8 @@ function holdStep(id,d){ let t=null, iv=null; const b=$(id), stop=()=>{clearTime
   ['pointerup','pointerleave','pointercancel'].forEach(k=>b.addEventListener(k,()=>{ stop(); if(loupeAt){ loupeAt=null; drawLoupe(); } }));
   b.addEventListener('keydown',e=>{ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); setScanAng(scanCard().r.a+d); } }); }
 holdStep('scanAngM',-0.1); holdStep('scanAngP',0.1);
-$('scanTurn').onclick=()=>{ const cd=scanCard(); cd.turn=(cd.turn+1)%4; drawScan(); };
+// turn = quarter turns clockwise; ▶ means the box's right side becomes the top of the result
+[...$('scanUp').children].forEach(b=>b.onclick=()=>{ scanCard().turn=+b.dataset.t; syncScan(); });
 $('scanReset').onclick=()=>{ const cd=scanCard(); cd.r={...cd.auto}; syncScan(); };
 $('scanAdd').onclick=()=>{ if(!scan) return; const iw=scan.img.width, ih=scan.img.height, cur=scanCard().r, big=cur.w*cur.h>iw*ih*0.6;
   // a new box the size of the current card (or a third of the scan), placed where no box is yet
